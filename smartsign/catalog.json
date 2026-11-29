@@ -1,0 +1,268 @@
+{
+ "cats": [
+  "Perhiasan",
+  "Fashion",
+  "Kecantikan",
+  "Olahraga",
+  "Hiburan",
+  "Anak"
+ ],
+ "ages": [
+  "c",
+  "t",
+  "a",
+  "s"
+ ],
+ "ads": [
+  {
+   "id": "pandora",
+   "cat": "Perhiasan",
+   "brand": "Pandora",
+   "name": "Pandora",
+   "color": "#6b2d5c",
+   "ages": [
+    "t",
+    "a"
+   ],
+   "prio": "s",
+   "gender": "f",
+   "media": {
+    "yt": "ljD4Pq2Zo4w",
+    "ar": 1.7777777777777777,
+    "p": {
+     "yt": "VZkHdSe7T6g",
+     "ar": 0.5625
+    }
+   }
+  },
+  {
+   "id": "swarovski",
+   "cat": "Perhiasan",
+   "brand": "Swarovski",
+   "name": "Swarovski",
+   "color": "#1f2937",
+   "ages": [
+    "t",
+    "a"
+   ],
+   "prio": "s",
+   "gender": "f",
+   "media": {
+    "yt": "DAOBTQQoGV4",
+    "ar": 1.7777777777777777,
+    "p": {
+     "yt": "M4mVC1fX_ak",
+     "ar": 0.5625
+    }
+   }
+  },
+  {
+   "id": "uniqlo",
+   "cat": "Fashion",
+   "brand": "Uniqlo",
+   "name": "Uniqlo",
+   "color": "#b3202a",
+   "ages": [
+    "t",
+    "a"
+   ],
+   "prio": "r",
+   "media": {
+    "yt": "J-lbBDiTcA0",
+    "ar": 1.7777777777777777,
+    "p": {
+     "yt": "ELbXtyyBDqc",
+     "ar": 0.5625
+    }
+   }
+  },
+  {
+   "id": "charleskeith",
+   "cat": "Fashion",
+   "brand": "Charles & Keith",
+   "name": "Charles & Keith",
+   "color": "#111827",
+   "ages": [
+    "t",
+    "a"
+   ],
+   "prio": "r",
+   "gender": "f",
+   "media": {
+    "yt": "b5O5EmbAlr4",
+    "ar": 1.7777777777777777,
+    "p": {
+     "yt": "agqI1Q33IUw",
+     "ar": 0.5625
+    }
+   }
+  },
+  {
+   "id": "wardah",
+   "cat": "Kecantikan",
+   "brand": "Wardah",
+   "name": "Wardah",
+   "color": "#0f766e",
+   "ages": [
+    "t",
+    "a"
+   ],
+   "prio": "r",
+   "gender": "f",
+   "media": {
+    "yt": "6rxVLvzb4tw",
+    "ar": 1.7777777777777777,
+    "p": {
+     "yt": "5h-PN2Iagpo",
+     "ar": 0.5625
+    }
+   }
+  },
+  {
+   "id": "maybelline",
+   "cat": "Kecantikan",
+   "brand": "Maybelline",
+   "name": "Maybelline",
+   "color": "#be185d",
+   "ages": [
+    "t",
+    "a"
+   ],
+   "prio": "r",
+   "gender": "f",
+   "media": {
+    "yt": "BlxpHFOzNgY",
+    "ar": 1.7777777777777777,
+    "p": {
+     "yt": "hXrd3MGwTx4",
+     "ar": 0.5625
+    }
+   }
+  },
+  {
+   "id": "nike",
+   "cat": "Olahraga",
+   "brand": "Nike",
+   "name": "Nike",
+   "color": "#111111",
+   "ages": [
+    "t",
+    "a"
+   ],
+   "prio": "r",
+   "media": {
+    "yt": "vyjhrYmboO8",
+    "ar": 1.7777777777777777,
+    "p": {
+     "yt": "X04iAN_QhOY",
+     "ar": 0.5625
+    }
+   }
+  },
+  {
+   "id": "salomon",
+   "cat": "Olahraga",
+   "brand": "Salomon",
+   "name": "Salomon",
+   "color": "#3f6212",
+   "ages": [
+    "t",
+    "a"
+   ],
+   "prio": "r",
+   "media": {
+    "yt": "lJbK91B0IpA",
+    "ar": 1.7777777777777777,
+    "p": {
+     "yt": "171t5r_PS4A",
+     "ar": 0.5625
+    }
+   }
+  },
+  {
+   "id": "cinema",
+   "cat": "Hiburan",
+   "brand": "Cinema XXI",
+   "name": "Cinema XXI",
+   "color": "#1e3a8a",
+   "ages": [
+    "t",
+    "a"
+   ],
+   "prio": "r",
+   "group": true,
+   "media": {
+    "yt": "v2D_dDeCVNg",
+    "ar": 1.7777777777777777,
+    "p": {
+     "yt": "bjHn0hdddzQ",
+     "ar": 0.8
+    }
+   }
+  },
+  {
+   "id": "netflix",
+   "cat": "Hiburan",
+   "brand": "Netflix Indonesia",
+   "name": "Netflix Indonesia",
+   "color": "#7f1d1d",
+   "ages": [
+    "t",
+    "a"
+   ],
+   "prio": "r",
+   "group": true,
+   "media": {
+    "yt": "xHbvT2-nHhU",
+    "ar": 1.7777777777777777,
+    "p": {
+     "yt": "iPbvmBlA6bk",
+     "ar": 0.8
+    }
+   }
+  },
+  {
+   "id": "kidzooona",
+   "cat": "Anak",
+   "brand": "Kidzooona",
+   "name": "Kidzooona",
+   "color": "#c2410c",
+   "ages": [
+    "c"
+   ],
+   "prio": "r",
+   "group": true,
+   "family": true,
+   "media": {
+    "yt": "DQJMl1K4pvE",
+    "ar": 1.7777777777777777,
+    "p": {
+     "yt": "cDVUXuT0tpg",
+     "ar": 0.5625
+    }
+   }
+  },
+  {
+   "id": "lego",
+   "cat": "Anak",
+   "brand": "LEGO",
+   "name": "LEGO",
+   "color": "#b45309",
+   "ages": [
+    "c",
+    "t"
+   ],
+   "prio": "r",
+   "group": true,
+   "family": true,
+   "media": {
+    "yt": "7oFofeiBVPo",
+    "ar": 1.7777777777777777,
+    "p": {
+     "yt": "qyAtDBzFBdg",
+     "ar": 0.5625
+    }
+   }
+  }
+ ]
+}

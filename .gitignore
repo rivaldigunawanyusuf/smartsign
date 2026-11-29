@@ -1,0 +1,11 @@
+.venv/
+models/
+samples/
+__pycache__/
+*.pyc
+.DS_Store
+*.log
+.idea/
+.vscode/
+node_modules/
+.env

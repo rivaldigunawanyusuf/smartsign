@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartSign Demo</title>
+<!--
+  SmartSign Demo (mandiri): dua kamera -> agregator pengambil keputusan -> dua layar.
+  - Tiap kamera mendeteksi wajah dan menaksir kelompok usia kasar di perangkatnya sendiri (face-api, TinyFaceDetector + AgeGenderNet).
+    Model pengenalan wajah tidak dimuat. Gender ditaksir di perangkat dan hanya jumlah P/L yang dikirim.
+  - Yang dikirim ke server hanya vektor agregat (jumlah dan sebaran kelompok usia) per kamera, bukan gambar.
+  - Data kampanye ada di demo-data.js. Foto uji: Wikimedia Commons (lisensi tertera pada tiap foto).
+  Jalankan: node server.js, lalu buka http://127.0.0.1:8787/
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --bg: #f1f5f7; --surface: #ffffff; --surface-2: #e8eef2; --ink: #12202b; --muted: #556677; --line: #d5dee5;
+  --accent: #0a6c8b; --accent-ink: #ffffff; --ok: #14795a; --warn: #b4410a; --bad: #b42318;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; --font-head: "Space Grotesk", "Inter", sans-serif; --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font-body); padding: 18px clamp(12px, 2.4vw, 32px) 40px; }
+.wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+h1 { font: 700 26px/1.1 var(--font-head); margin: 0; letter-spacing: -0.01em; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; min-width: 0; position: relative; z-index: 2; }
+button, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.btn { border: 1px solid var(--line); background: var(--surface); padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.sm { padding: 4px 9px; font-size: 12px; }
+.btn[aria-pressed="true"] { background: var(--warn); border-color: var(--warn); color: #fff; }
+select { padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); max-width: 100%; }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.muted { color: var(--muted); } .small { font-size: 12px; } .mono { font-family: var(--font-mono); font-size: 12px; }
+.alert { background: #fdeceb; border: 1px solid var(--bad); color: var(--bad); border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+/* alur vertikal */
+.flow { position: relative; display: flex; flex-direction: column; gap: 0; }
+.tier { position: relative; z-index: 2; }
+.gap { height: 96px; }
+.arrows { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
+.arrows path.flow { fill: none; stroke-width: 2.4; }
+.arrows path.live { stroke: var(--accent); stroke-dasharray: 6 8; animation: dash 0.9s linear infinite; }
+.arrows path.dead { stroke: var(--bad); stroke-dasharray: 3 7; }
+.arrows path.idle { stroke: #9fb0bc; stroke-dasharray: 3 7; }
+@keyframes dash { to { stroke-dashoffset: -14; } }
+.arrows circle { filter: drop-shadow(0 0 4px rgba(10, 108, 139, 0.6)); }
+/* kamera */
+.camrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.cam h3 { font: 600 14px var(--font-head); margin: 0; }
+.cam .head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 8px; margin-bottom: 8px; }
+.view { position: relative; background: #05090c; border-radius: 10px; overflow: hidden; aspect-ratio: 4 / 3; }
+.view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.view .over { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: #cfe0e8; padding: 14px; font-size: 12.5px; background: rgba(5, 9, 12, 0.72); }
+.view .tag { position: absolute; left: 8px; top: 8px; font-size: 11px; background: rgba(0, 0, 0, 0.6); color: #fff; padding: 2px 8px; border-radius: 6px; }
+.view .credit { position: absolute; left: 8px; bottom: 6px; font-size: 10.5px; background: rgba(0, 0, 0, 0.55); color: #e5eef3; padding: 1px 7px; border-radius: 6px; max-width: calc(100% - 16px); }
+.mini { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 8px 0 4px; }
+.mini .l { font-size: 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+.mini .v { font: 700 16px/1.15 var(--font-head); font-variant-numeric: tabular-nums; }
+.bk { display: grid; grid-template-columns: 96px minmax(0, 1fr) 20px; gap: 8px; align-items: center; font-size: 12px; margin: 2px 0; }
+.bk .tr { height: 7px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.bk .tr span { display: block; height: 100%; transition: width 0.3s; }
+.priv { background: var(--surface-2); border-radius: 8px; padding: 7px 9px; margin-top: 8px; font-size: 11.5px; }
+.priv pre { margin: 4px 0; font: 11px/1.4 var(--font-mono); white-space: pre-wrap; word-break: break-all; }
+.z { color: var(--ok); font-weight: 600; }
+/* mode dan perubahan */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: var(--surface); padding: 5px 11px; font-size: 12.5px; font-weight: 500; border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.audlab { display: inline-block; margin-top: 4px; font-size: 12.5px; font-weight: 600; color: var(--accent); background: #e3f1f6; border-radius: 999px; padding: 2px 10px; }
+.chg > div { font-size: 12px; padding: 4px 0; border-bottom: 1px solid var(--line); line-height: 1.45; }
+.chg b { font-weight: 600; }
+/* agregator */
+.agg { border: 2px solid var(--accent); }
+.agg-h { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 8px; }
+.agg-h b { font: 700 16px var(--font-head); }
+.aggstate { font-size: 12.5px; font-weight: 600; }
+.aggstate.ok { color: var(--ok); } .aggstate.warn { color: var(--warn); } .aggstate.bad { color: var(--bad); }
+.agg-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.strip { display: flex; gap: 14px; overflow-x: auto; padding: 4px 2px 12px; scroll-snap-type: x proximity; }
+.ci { flex: none; scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.ci .th { position: relative; height: 280px; border-radius: 8px; overflow: hidden; background: #111; cursor: pointer; }
+.ci .th img, .ci .th iframe { position: absolute; border: 0; }
+.ci .th img { inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ci .th .pl { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: rgba(0, 0, 0, 0.55); display: grid; place-items: center; }
+.ci .th .pl::after { content: ""; border-left: 11px solid #fff; border-top: 7px solid transparent; border-bottom: 7px solid transparent; margin-left: 3px; }
+.ci .th .fm { position: absolute; left: 6px; top: 6px; font-size: 10.5px; font-weight: 600; color: #fff; background: rgba(0, 0, 0, 0.6); border-radius: 6px; padding: 1px 7px; }
+.ci .th .air { position: absolute; right: 6px; bottom: 6px; display: flex; flex-direction: column; gap: 3px; align-items: flex-end; }
+.ci .ttl { font-weight: 600; font-size: 13px; }
+.ci .ttl small { font-weight: 500; color: var(--muted); margin-left: 4px; }
+.ci .when { color: var(--muted); line-height: 1.45; }
+.ci .when b { color: var(--ink); font-weight: 600; }
+.ci .sc { font-variant-numeric: tabular-nums; color: var(--muted); }
+.ci.dim .th, .ci.dim .ttl { opacity: 0.5; }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 3px; }
+.badge { white-space: nowrap; font-size: 10.5px; font-weight: 600; color: var(--accent-ink); background: var(--accent); border-radius: 999px; padding: 1px 8px; }
+.catwrap { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+@media (max-width: 980px) { .agg-grid { grid-template-columns: minmax(0, 1fr); } }
+.k { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+.bign { font: 700 34px/1 var(--font-head); font-variant-numeric: tabular-nums; }
+.nodes { margin-top: 8px; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
+.nodes .pl { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.sb { display: grid; grid-template-columns: 138px minmax(0, 1fr) 36px; gap: 8px; align-items: center; font-size: 12.5px; margin: 5px 0; }
+.sb .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb .tr { height: 9px; border-radius: 5px; background: var(--surface-2); overflow: hidden; }
+.sb .tr span { display: block; height: 100%; background: var(--accent); }
+.sb .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.abr { display: grid; grid-template-columns: 82px minmax(0, 1fr) 44px; gap: 8px; align-items: center; margin: 4px 0; font-size: 12.5px; }
+.abr .tr { height: 14px; border-radius: 7px; background: var(--surface-2); overflow: hidden; }
+.abr .tr span { display: block; height: 100%; border-radius: 7px; transition: width 0.4s; }
+.abr .v { font: 700 14px var(--font-head); text-align: right; }
+.big { font: 700 22px/1.1 var(--font-head); }
+/* layar */
+.scrow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 860px) { .scrow { grid-template-columns: minmax(0, 1fr); } }
+.photo { position: relative; border-radius: 10px; overflow: hidden; background: #111; }
+.photo > img { display: block; width: 100%; height: auto; }
+.vid { position: absolute; overflow: hidden; background: #000; box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.45); }
+.vid::after { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 38%); pointer-events: none; }
+.vid iframe { position: absolute; border: 0; pointer-events: none; }
+.vid img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vid .gen { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; background: linear-gradient(160deg, #0a6c8b, #0b3a4a); color: #fff; font: 700 clamp(9px, 1.5vw, 18px)/1.2 var(--font-head); }
+.vid .gen small { display: block; font: 500 0.62em var(--font-body); opacity: 0.85; margin-top: 3px; }
+.vid.flash { animation: flash 0.8s; }
+@keyframes flash { 0% { filter: brightness(2.2); } 100% { filter: brightness(1); } }
+.meta { margin-top: 8px; font-size: 13px; }
+.meta b { font-weight: 600; }
+.why { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; margin-left: 6px; }
+.pill.acc { color: var(--accent); } .pill.mute { color: var(--muted); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+.toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: 10px; font-size: 13px; z-index: 9; max-width: calc(100% - 24px); }
+@media (prefers-reduced-motion: reduce) { .arrows path.live { animation: none; } .vid.flash { animation: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>SmartSign Demo</h1>
+  <div class="alert" id="alert" hidden></div>
+
+  <div class="flow" id="flow">
+    <svg class="arrows" id="arrows" aria-hidden="true"></svg>
+
+    <section class="tier"><div class="camrow" id="camRow"></div></section>
+
+    <div class="gap"></div>
+
+    <section class="tier">
+      <div class="card agg" id="agg">
+        <div class="agg-h">
+          <div><b>Agregator · pengambil keputusan</b><div class="small muted">Menggabungkan semua kamera, lalu memutuskan konten tiap layar</div></div>
+          <div class="aggstate" id="aggState">Menunggu kamera</div>
+        </div>
+        <div class="agg-grid">
+          <div>
+            <div class="k">Audiens gabungan</div>
+            <div class="bign" id="aggN">0</div><div class="audlab" id="audLabel">-</div><div class="audlab" id="catLabel" style="margin-left:6px">-</div>
+            <div id="aggBars" style="margin-top:8px"></div>
+            <div class="nodes" id="aggNodes"></div>
+          </div>
+          <div>
+            <div class="k">Pesan dari kamera ke keputusan</div>
+            <div class="small"><span class="muted">Kirim → keputusan (median):</span> <b id="lat">-</b></div>
+            <div class="k" style="margin-top:14px">Perubahan iklan terakhir</div><div class="chg" id="chg"><span class="muted small">Belum ada perubahan.</span></div>
+          </div>
+        </div>
+        <div class="catwrap">
+          <div class="k">Daftar iklan · geser ke samping untuk melihat semuanya</div>
+          <div class="strip" id="strip"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="gap"></div>
+
+    <section class="tier">
+      <div class="scrow">
+        <div class="card" id="scP">
+          <div class="photo"><img id="imgP" alt="Standee di koridor mall" referrerpolicy="no-referrer" src="https://multitouchtables.net/wp-content/uploads/2020/03/4K-mall-kiosk-slider.jpg"><div class="vid" id="vidP" style="left:41.6%;top:8.1%;width:18.3%;height:64.1%"></div></div>
+          <div class="meta"><b>Standee</b><span id="mdP"></span><div class="why" id="whyP"></div></div>
+        </div>
+        <div class="card" id="scL">
+          <div class="photo"><img id="imgL" alt="Layar besar di koridor mall" referrerpolicy="no-referrer" src="https://www.pickcel.com/blog/images/shopping-mall-signage/mall-signage-displaying-flash-sale.jpg"><div class="vid" id="vidL" style="left:27.2%;top:13.7%;width:42.7%;height:50.2%"></div></div>
+          <div class="meta"><b>Layar besar</b><span id="mdL"></span><div class="why" id="whyL"></div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js"></script>
+<script src="demo-data.js"></script>
+<script>
+(function () {
+  'use strict';
+  var D = window.DEMO_DATA, NS = 'http://www.w3.org/2000/svg';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function median(a) { if (!a.length) return null; var b = a.slice().sort(function (x, y) { return x - y; }); return b[Math.floor(b.length / 2)]; }
+  var toastT; function toast(t) { var e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { e.hidden = true; }, 3200); }
+  function alertMsg(t) { var e = $('#alert'); e.textContent = t || ''; e.hidden = !t; }
+
+  if (!D || location.protocol === 'file:') {
+    document.body.insertAdjacentHTML('afterbegin', '<div style="padding:28px;text-align:center;font-size:15px;line-height:1.7">Halaman ini perlu server.<br>Jalankan <code>node server.js</code> di folder proyek, lalu buka <b>http://127.0.0.1:8787/</b></div>');
+    return;
+  }
+
+  var AGE = D.AGE;
+  var AGE_NAME = { c: 'Anak (<10)', t: 'Remaja (10-19)', a: 'Dewasa (20-59)', s: 'Lansia (60+)' };
+  var AGE_COLOR = { c: '#e8870c', t: '#d6409f', a: '#2f80ed', s: '#2a9d6f' };
+  var AGE_SHORT = { c: 'Anak', t: 'Remaja', a: 'Dewasa', s: 'Lansia' };
+  var CAMP = {}; D.CAMPS.forEach(function (c) { CAMP[c.id] = c; });
+  var TH = 'https://upload.wikimedia.org/wikipedia/commons/thumb/';
+  var PHOTOS = [
+    { id: 'keluarga', label: 'Foto uji: kelompok 4 orang', url: TH + 'e/ee/Bergambar_bersama_keluarga.jpg/960px-Bergambar_bersama_keluarga.jpg', credit: 'Afif.abdrahman, CC BY-SA 3.0' },
+    { id: 'rapat', label: 'Foto uji: rapat 3 orang dewasa', url: TH + 'd/d0/Abu_Jahangir_at_Port_Alberni_City_Council_Delegation.jpg/960px-Abu_Jahangir_at_Port_Alberni_City_Council_Delegation.jpg', credit: 'City of Port Alberni, CC BY 4.0' },
+    { id: 'remaja', label: 'Foto uji: 2 anak muda', url: TH + '2/2f/2012-04_Pilszcz_29.jpg/960px-2012-04_Pilszcz_29.jpg', credit: 'Ralf Lotys (Sicherlich), CC BY 3.0' }
+  ];
+  var MK = 'https://assets.mixkit.co/videos/';
+  var CLIPS = [
+    { id: 'k-keluarga', label: 'Klip: keluarga (orang tua dan anak)', url: MK + '46049/46049-360.mp4', credit: 'Mixkit' },
+    { id: 'k-perempuan', label: 'Klip: rombongan perempuan', url: MK + '23412/23412-360.mp4', credit: 'Mixkit' },
+    { id: 'k-perempuan2', label: 'Klip: dua perempuan di mall', url: MK + '9060/9060-360.mp4', credit: 'Mixkit' },
+    { id: 'k-pria', label: 'Klip: pria berbelanja', url: MK + '23249/23249-360.mp4', credit: 'Mixkit' },
+    { id: 'k-muda', label: 'Klip: anak muda campuran', url: MK + '8900/8900-360.mp4', credit: 'Mixkit' }
+  ];
+  var SRC_OPTS = '<option value="cam">Kamera (webcam)</option><optgroup label="Klip video (pengganti CCTV)">' + CLIPS.map(function (p) { return '<option value="' + p.id + '">' + esc(p.label) + '</option>'; }).join('') + '</optgroup><optgroup label="Foto uji">' + PHOTOS.map(function (p) { return '<option value="' + p.id + '">' + esc(p.label) + '</option>'; }).join('') + '</optgroup>';
+  // bingkai layar pada foto: lebar / tinggi area layar dalam piksel foto asli
+  var FAR_P = (0.183 * 1000) / (0.641 * 504), FAR_L = (0.427 * 1200) / (0.502 * 526);
+
+  /* ---------- model AI ---------- */
+  var optsCam = null, optsPhoto = null, optsClip = null, modelOk = false;
+  var modelReady = (function () {
+    if (!window.faceapi) { alertMsg('Pustaka AI tidak termuat. Periksa koneksi internet lalu muat ulang halaman.'); return Promise.resolve(false); }
+    alertMsg('Memuat model AI (sekitar 3 MB)…');
+    var url = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
+    return faceapi.nets.tinyFaceDetector.loadFromUri(url).then(function () { return faceapi.nets.ageGenderNet.loadFromUri(url); }).then(function () {
+      optsCam = new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.4 }); optsPhoto = new faceapi.TinyFaceDetectorOptions({ inputSize: 608, scoreThreshold: 0.4 }); optsClip = new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.4 });
+      modelOk = true; alertMsg(''); return true;
+    }).catch(function (e) { alertMsg('Model AI gagal dimuat: ' + (e && e.message)); return false; });
+  })();
+
+  /* ---------- kamera ---------- */
+  var cams = [];
+  function bucketOf(age) { return age < 10 ? 'c' : age < 20 ? 't' : age < 60 ? 'a' : 's'; }
+  function addCam(src) {
+    var n = cams.length + 1;
+    var c = { n: n, id: 'kamera-' + n, name: 'Kamera ' + n, srcId: src || 'k-keluarga', running: false, token: 0, el: null, stream: null, netCut: false, lens: false, frames: 0, faces: 0, win: [], infer: [], fpsT: [], sent: 0, lastSent: 0, last: [] };
+    var card = document.createElement('div'); card.className = 'card cam';
+    card.innerHTML =
+      '<div class="head"><h3>' + c.name + '</h3><div class="row"><select class="src" aria-label="Sumber ' + c.name + '">' + SRC_OPTS + '</select><button class="btn sm primary go" type="button">Mulai</button><button class="btn sm stop" type="button" hidden>Berhenti</button></div></div>' +
+      '<div class="view"><canvas width="640" height="480"></canvas><span class="tag" hidden></span><span class="credit" hidden></span><div class="over">Pilih sumber lalu klik Mulai.<br>Gambar tidak dikirim ke mana pun.</div></div>' +
+      '<div class="mini"><div><div class="l">FPS</div><div class="v f-fps">-</div></div><div><div class="l">Inferensi</div><div class="v f-inf">-</div></div><div><div class="l">Wajah</div><div class="v f-faces">0</div></div><div><div class="l">Frame</div><div class="v f-frames">0</div></div></div>' +
+      '<div class="f-bk"></div>' +
+      '<div class="priv"><b>Pesan terakhir ke pusat</b> <span class="muted f-bytes"></span><pre class="f-pay">-</pre>gambar dikirim: <span class="z">0 B</span> · pengenalan wajah: <span class="z">tidak dimuat</span> · gender: <span class="z">dibaca di perangkat, hanya jumlah P/L yang dikirim</span></div>' +
+      '<div class="row" style="margin-top:8px"><button class="btn sm cut" type="button" aria-pressed="false">Putuskan jaringan</button><button class="btn sm lens" type="button" aria-pressed="false">Tutup lensa</button></div>';
+    $('#camRow').appendChild(card);
+    c.card = card; c.cv = card.querySelector('canvas'); c.ctx = c.cv.getContext('2d');
+    c.work = document.createElement('canvas'); c.work.width = c.cv.width; c.work.height = c.cv.height; c.wctx = c.work.getContext('2d'); // deteksi memakai kanvas ini agar kotak di layar tidak ikut terbaca
+    card.querySelector('.src').value = c.srcId;
+    card.querySelector('.src').addEventListener('change', function (e) { c.srcId = e.target.value; if (c.running) camStart(c); });
+    card.querySelector('.go').addEventListener('click', function () { camStart(c); });
+    card.querySelector('.stop').addEventListener('click', function () { camStop(c); });
+    card.querySelector('.cut').addEventListener('click', function () { c.netCut = !c.netCut; this.setAttribute('aria-pressed', String(c.netCut)); this.textContent = c.netCut ? 'Sambungkan kembali' : 'Putuskan jaringan'; updateArrows(); });
+    card.querySelector('.lens').addEventListener('click', function () { c.lens = !c.lens; this.setAttribute('aria-pressed', String(c.lens)); this.textContent = c.lens ? 'Buka lensa' : 'Tutup lensa'; });
+    cams.push(c); return c;
+  }
+  function stopMedia(c) { c.token++; c.running = false; if (c.stream) { c.stream.getTracks().forEach(function (t) { t.stop(); }); c.stream = null; } if (c.el && c.el.tagName === 'VIDEO') { try { c.el.pause(); } catch (e) {} c.el.srcObject = null; } c.el = null; }
+  function loadSource(c) {
+    if (c.srcId === 'cam') {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('Peramban tidak mendukung kamera'));
+      return navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false }).then(function (stream) {
+        var v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = stream; c.stream = stream; return v.play().then(function () { c.el = v; });
+      });
+    }
+    var cl = CLIPS.filter(function (x) { return x.id === c.srcId; })[0];
+    if (cl) return new Promise(function (res, rej) {
+      var v = document.createElement('video'); v.crossOrigin = 'anonymous'; v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+      v.onerror = function () { rej(new Error('Klip tidak bisa dimuat')); };
+      v.onloadeddata = function () { try { if (c.n > 1) v.currentTime = Math.min(3, (v.duration || 6) / 2); } catch (e) {} v.play().then(function () { c.el = v; res(); }).catch(rej); };
+      v.src = cl.url;
+    });
+    var p = PHOTOS.filter(function (x) { return x.id === c.srcId; })[0];
+    return new Promise(function (res, rej) { var img = new Image(); img.crossOrigin = 'anonymous'; img.referrerPolicy = 'no-referrer'; img.onload = function () { c.el = img; res(); }; img.onerror = function () { rej(new Error('Foto uji tidak bisa dimuat')); }; img.src = p.url; });
+  }
+  function camStart(c) {
+    stopMedia(c);
+    return modelReady.then(function (ok) {
+      if (!ok) return;
+      return loadSource(c).then(function () {
+        c.running = true; c.win = []; c.frames = 0; c.infer = []; c.fpsT = []; c.last = []; c.lastVec = null;
+        var card = c.card, p = PHOTOS.filter(function (x) { return x.id === c.srcId; })[0], cl = CLIPS.filter(function (x) { return x.id === c.srcId; })[0];
+        card.querySelector('.over').hidden = true; card.querySelector('.go').hidden = true; card.querySelector('.stop').hidden = false;
+        var tag = card.querySelector('.tag'); tag.hidden = false; tag.textContent = c.srcId === 'cam' ? 'Kamera langsung' : cl ? 'Klip uji (pengganti CCTV)' : 'Foto uji';
+        var cr = card.querySelector('.credit'); cr.hidden = !(p || cl); if (p) cr.textContent = 'Foto: ' + p.credit + ', Wikimedia Commons'; else if (cl) cr.textContent = 'Video: ' + cl.credit + ' (lisensi gratis)';
+        camLoop(c, c.token); updateArrows();
+      });
+    }).catch(function (e) { toast(c.name + ': tidak bisa memulai (' + e.message + ')'); });
+  }
+  function camStop(c) {
+    stopMedia(c); var card = c.card; card.querySelector('.over').hidden = false; card.querySelector('.over').textContent = 'Berhenti. Pesan ke pusat juga berhenti.';
+    card.querySelector('.go').hidden = false; card.querySelector('.stop').hidden = true; card.querySelector('.tag').hidden = true; card.querySelector('.credit').hidden = true; updateArrows();
+  }
+  function drawSource(c) {
+    var W = c.work.width, H = c.work.height, el = c.el, sw = el.videoWidth || el.naturalWidth || W, sh = el.videoHeight || el.naturalHeight || H, sc = Math.min(W / sw, H / sh), dw = sw * sc, dh = sh * sc;
+    c.wctx.fillStyle = '#05090c'; c.wctx.fillRect(0, 0, W, H); c.wctx.drawImage(el, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    c.ctx.drawImage(c.work, 0, 0);
+  }
+  function drawBoxes(c, boxes) {
+    var ctx = c.ctx;
+    boxes.forEach(function (r) {
+      var b = r.b, bx = r.box;
+      ctx.lineWidth = 3; ctx.strokeStyle = AGE_COLOR[b]; ctx.strokeRect(bx.x, bx.y, bx.width, bx.height);
+      ctx.fillStyle = AGE_COLOR[b]; ctx.font = '600 13px Inter, sans-serif'; ctx.textAlign = 'left';
+      var lab = AGE_SHORT[b] + ' · ' + r.g, tw = ctx.measureText(lab).width + 10; ctx.fillRect(bx.x, Math.max(0, bx.y - 19), tw, 19); ctx.fillStyle = '#fff'; ctx.fillText(lab, bx.x + 5, Math.max(13, bx.y - 5));
+    });
+  }
+  function camLoop(c, token) {
+    if (!c.running || token !== c.token) return;
+    var t0 = performance.now(), job, ctx = c.ctx;
+    if (c.lens) { ctx.fillStyle = '#05090c'; ctx.fillRect(0, 0, c.cv.width, c.cv.height); ctx.fillStyle = '#7b8a94'; ctx.font = '600 16px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Lensa ditutup', c.cv.width / 2, c.cv.height / 2); job = Promise.resolve([]); }
+    else { drawSource(c); drawBoxes(c, c.last); job = faceapi.detectAllFaces(c.work, c.srcId === 'cam' ? optsCam : c.srcId.indexOf('k-') === 0 ? optsClip : optsPhoto).withAgeAndGender(); }
+    job.then(function (res) {
+      if (token !== c.token) return;
+      var ms = performance.now() - t0, cnt = { c: 0, t: 0, a: 0, s: 0 }, gc = { f: 0, m: 0 };
+      var boxes = res.map(function (r) { var b = bucketOf(r.age), bx = r.detection.box; cnt[b]++; if (r.gender === 'female') gc.f++; else gc.m++; return { b: b, g: r.gender === 'female' ? 'P' : 'L', box: { x: bx.x, y: bx.y, width: bx.width, height: bx.height } }; });
+      c.last = boxes; ctx.drawImage(c.work, 0, 0); drawBoxes(c, boxes);
+      c.frames++; c.faces = res.length; c.win.push({ n: res.length, cnt: cnt, gc: gc });
+      if (!c.lens) { c.infer.push(ms); if (c.infer.length > 30) c.infer.shift(); }
+      var now = performance.now(); c.fpsT.push(now); while (c.fpsT.length && now - c.fpsT[0] > 3000) c.fpsT.shift();
+      renderCam(c, cnt, gc);
+      setTimeout(function () { camLoop(c, token); }, Math.max(0, 160 - (performance.now() - t0)));
+    }).catch(function (e) { toast(c.name + ': deteksi gagal (' + e.message + ')'); camStop(c); });
+  }
+  function fpsOf(c) { return c.fpsT.length > 1 ? (c.fpsT.length - 1) / ((c.fpsT[c.fpsT.length - 1] - c.fpsT[0]) / 1000) : 0; }
+  function inferOf(c) { return c.infer.length ? c.infer.reduce(function (a, b) { return a + b; }, 0) / c.infer.length : 0; }
+  function renderCam(c, cnt, gc) {
+    var card = c.card;
+    card.querySelector('.f-fps').textContent = fpsOf(c).toFixed(1); card.querySelector('.f-inf').textContent = Math.round(inferOf(c)) + ' ms';
+    card.querySelector('.f-faces').textContent = c.faces; card.querySelector('.f-frames').textContent = c.frames;
+    card.querySelector('.f-bk').innerHTML = AGE.map(function (k) { return '<div class="bk"><span>' + AGE_NAME[k] + '</span><span class="tr"><span style="width:' + Math.min(100, cnt[k] * 25) + '%;background:' + AGE_COLOR[k] + '"></span></span><span class="mono">' + cnt[k] + '</span></div>'; }).join('') +
+      '<div class="bk"><span>Perempuan (P)</span><span class="tr"><span style="width:' + Math.min(100, gc.f * 25) + '%;background:#d6409f"></span></span><span class="mono">' + gc.f + '</span></div><div class="bk"><span>Laki-laki (L)</span><span class="tr"><span style="width:' + Math.min(100, gc.m * 25) + '%;background:#64748b"></span></span><span class="mono">' + gc.m + '</span></div>';
+  }
+
+  /* ---------- kirim vektor ---------- */
+  function toCounts(mean, n) {
+    var raw = AGE.map(function (k) { return mean[k]; }), tot = raw.reduce(function (a, b) { return a + b; }, 0) || 1;
+    var sc = raw.map(function (v) { return v / tot * n; }), fl = sc.map(Math.floor), rem = n - fl.reduce(function (a, b) { return a + b; }, 0);
+    var order = sc.map(function (v, i) { return [v - fl[i], i]; }).sort(function (a, b) { return b[0] - a[0]; });
+    for (var j = 0; j < rem; j++) fl[order[j][1]]++;
+    var o = {}; AGE.forEach(function (k, i) { o[k] = fl[i]; }); return o;
+  }
+  function toGen(mean, n) { var t = mean.f + mean.m; if (!t || !n) return { f: 0, m: 0 }; var f = Math.round(n * mean.f / t); return { f: f, m: n - f }; }
+  function publish(c) {
+    if (!c.running) return;
+    var w = c.win, vec; c.win = [];
+    if (w.length) {
+      var med = median(w.map(function (f) { return f.n; })) || 0, mean = { c: 0, t: 0, a: 0, s: 0 };
+      w.forEach(function (f) { AGE.forEach(function (k) { mean[k] += f.cnt[k] / w.length; }); });
+      var stable = w.filter(function (f) { return f.n === med; }).length / w.length, gm = { f: 0, m: 0 };
+      w.forEach(function (f) { gm.f += f.gc.f / w.length; gm.m += f.gc.m / w.length; });
+      vec = { n: med, age: toCounts(mean, med), gen: toGen(gm, med), conf: +stable.toFixed(2) }; c.lastVec = vec;
+    } else if (c.lastVec) vec = c.lastVec;   // belum ada frame baru (inferensi lebih lambat dari 3 detik): teruskan hasil terakhir
+    else return;                             // belum pernah ada hasil: jangan kirim apa pun
+    var body = { node: c.id, ts: Date.now(), vec: vec, fps: +fpsOf(c).toFixed(1), inferMs: Math.round(inferOf(c)) };
+    var raw = JSON.stringify(body), bytes = new Blob([raw]).size;
+    c.card.querySelector('.f-pay').textContent = raw; c.card.querySelector('.f-bytes').textContent = '· ' + bytes + ' B';
+    if (c.netCut) return;
+    c.lastSent = body.ts;
+    packet('pc' + (c.n - 1));
+    fetch('/demo/ingest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: raw }).then(function (r) { return r.json(); }).then(function (j) { if (!j.error) c.sent++; }).catch(function () {});
+  }
+  setInterval(function () { cams.forEach(publish); }, 3000);
+
+  /* ---------- panah dan paket data ---------- */
+  var lastState = null;
+  function layoutArrows() {
+    var flow = $('#flow'), fr = flow.getBoundingClientRect(), svg = $('#arrows'), agg = $('#agg').getBoundingClientRect();
+    svg.setAttribute('width', fr.width); svg.setAttribute('height', fr.height); svg.setAttribute('viewBox', '0 0 ' + fr.width + ' ' + fr.height);
+    var defs = '<defs>' + ['live', 'dead', 'idle'].map(function (k) { return '<marker id="ah-' + k + '" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:' + (k === 'live' ? 'var(--accent)' : k === 'dead' ? 'var(--bad)' : '#9fb0bc') + '"/></marker>'; }).join('') + '</defs>';
+    var html = defs, n = cams.length;
+    cams.forEach(function (c, i) {
+      var r = c.card.getBoundingClientRect(), x0 = r.left + r.width / 2 - fr.left, y0 = r.bottom - fr.top, x1 = agg.left + agg.width * (i + 1) / (n + 1) - fr.left, y1 = agg.top - fr.top - 3, dy = (y1 - y0) / 2;
+      html += '<path id="pc' + i + '" class="flow idle" d="M' + x0 + ' ' + y0 + ' C ' + x0 + ' ' + (y0 + dy) + ', ' + x1 + ' ' + (y1 - dy) + ', ' + x1 + ' ' + y1 + '" marker-end="url(#ah-idle)"/>';
+    });
+    ['scP', 'scL'].forEach(function (id, j) {
+      var r = $('#' + id).getBoundingClientRect(), x0 = agg.left + agg.width * (j + 1) / 3 - fr.left, y0 = agg.bottom - fr.top, x1 = r.left + r.width / 2 - fr.left, y1 = r.top - fr.top - 3, dy = (y1 - y0) / 2;
+      html += '<path id="ps' + j + '" class="flow idle" d="M' + x0 + ' ' + y0 + ' C ' + x0 + ' ' + (y0 + dy) + ', ' + x1 + ' ' + (y1 - dy) + ', ' + x1 + ' ' + y1 + '" marker-end="url(#ah-idle)"/>';
+    });
+    svg.innerHTML = html; updateArrows();
+  }
+  function setArrow(id, state) { var p = document.getElementById(id); if (!p) return; p.setAttribute('class', 'flow ' + state); p.setAttribute('marker-end', 'url(#ah-' + state + ')'); }
+  function updateArrows() {
+    var st = lastState;
+    cams.forEach(function (c, i) {
+      var nd = st && st.nodes.filter(function (x) { return x.node === c.id; })[0];
+      setArrow('pc' + i, !c.running ? 'idle' : (c.netCut || (nd && nd.state === 'lost')) ? 'dead' : 'live');
+    });
+    var out = st && st.state === 'edge' ? 'live' : st && st.state === 'lost' ? 'dead' : 'idle';
+    setArrow('ps0', out); setArrow('ps1', out);
+  }
+  function packet(pathId) {
+    var p = document.getElementById(pathId); if (!p || !p.getTotalLength) return;
+    var L = p.getTotalLength(), c = document.createElementNS(NS, 'circle'), t0 = performance.now(), dur = 800;
+    c.setAttribute('r', 5.5); c.style.fill = '#0a6c8b'; $('#arrows').appendChild(c);
+    (function step(now) { var k = Math.min(1, (now - t0) / dur), pt = p.getPointAtLength(L * k); c.setAttribute('cx', pt.x); c.setAttribute('cy', pt.y); if (k < 1) requestAnimationFrame(step); else c.remove(); })(t0);
+  }
+  if (window.ResizeObserver) new ResizeObserver(layoutArrows).observe($('#flow')); else window.addEventListener('resize', layoutArrows);
+  ['imgP', 'imgL'].forEach(function (id) { $('#' + id).addEventListener('load', layoutArrows); });
+
+  /* ---------- layar ---------- */
+  function embedUrl(id) { return 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&mute=1&controls=0&loop=1&playlist=' + id + '&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1'; }
+  function setScreen(boxId, campId, portrait, far) {
+    var box = $(boxId), camp = CAMP[campId], key, html = '';
+    if (!camp) { key = 'general'; } else { var usesP = portrait && camp.media.p; key = camp.id + '|' + (usesP ? 'p' : 'l'); }
+    if (box.getAttribute('data-key') === key) return;
+    var changed = box.getAttribute('data-key') !== null;
+    box.setAttribute('data-key', key);
+    if (!camp) { box.style.background = '#0a6c8b'; html = '<div class="gen"><span>SmartSign<small>Selamat datang</small></span></div>'; }
+    else {
+      var m = usesP ? { yt: camp.media.p.yt, ar: camp.media.p.ar } : { yt: camp.media.yt, ar: camp.media.ar || 16 / 9 }, w, h;
+      box.style.background = camp.color;
+      if (far >= m.ar) { w = 100; h = far / m.ar * 100; } else { h = 100; w = m.ar / far * 100; }
+      html = '<img alt="" referrerpolicy="no-referrer" src="https://img.youtube.com/vi/' + m.yt + '/' + (usesP ? 'hqdefault' : 'mqdefault') + '.jpg">' +
+        '<iframe title="' + esc(camp.name) + '" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" src="' + embedUrl(m.yt) + '" style="left:50%;top:50%;width:' + w + '%;height:' + h + '%;transform:translate(-50%,-50%)"></iframe>';
+    }
+    box.innerHTML = html;
+    if (changed) { box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash'); }
+  }
+  function renderScreens(st) {
+    var waiting = st.state === 'none';
+    [['standee', '#vidP', '#mdP', '#whyP', true, FAR_P], ['wide', '#vidL', '#mdL', '#whyL', false, FAR_L]].forEach(function (c) {
+      var s = st.screens[c[0]]; if (!s) return;
+      setScreen(c[1], s.mode === 'audience' ? s.camp : null, c[4], c[5]);
+      var md = waiting ? ['mute', 'Menunggu kamera'] : s.mode === 'audience' ? ['acc', 'Berbasis audiens'] : ['mute', 'Konten umum'];
+      $(c[2]).innerHTML = '<span class="pill ' + md[0] + '">' + md[1] + '</span>';
+      $(c[3]).textContent = waiting ? 'Mulai kamera agar layar mengikuti audiens di depannya.' : (CAMP[s.camp] ? CAMP[s.camp].name + '. ' : '') + s.why;
+    });
+  }
+
+  /* ---------- agregator ---------- */
+  var e2e = [], measured = {};
+  function renderAgg(st) {
+    var stEl = $('#aggState');
+    if (st.state === 'none') { stEl.className = 'aggstate'; stEl.textContent = 'Menunggu kamera'; $('#aggN').textContent = '0'; $('#aggBars').innerHTML = ''; $('#aggNodes').innerHTML = ''; return; }
+    var fresh = st.nodes.filter(function (x) { return x.state === 'edge'; }).length;
+    stEl.className = 'aggstate ' + (fresh === 0 ? 'bad' : fresh < st.nodes.length ? 'warn' : 'ok');
+    stEl.textContent = fresh === 0 ? 'Semua kamera hilang · layar jatuh ke konten umum' : fresh + ' dari ' + st.nodes.length + ' kamera aktif' + (fresh < st.nodes.length ? ' · keputusan memakai kamera yang tersisa' : '');
+    $('#aggN').textContent = st.n;
+    $('#aggBars').innerHTML = AGE.map(function (k) { var v = st.counts[k] || 0; return '<div class="bk"><span>' + AGE_NAME[k] + '</span><span class="tr"><span style="width:' + (st.n ? v / st.n * 100 : 0) + '%;background:' + AGE_COLOR[k] + '"></span></span><span class="mono">' + v + '</span></div>'; }).join('');
+    $('#aggNodes').innerHTML = st.nodes.map(function (nd) {
+      var cam = cams.filter(function (c) { return c.id === nd.node; })[0], ok = nd.state === 'edge';
+      return '<div><span class="pl" style="background:' + (ok ? 'var(--ok)' : 'var(--bad)') + '"></span>' + esc(cam ? cam.name : nd.node) + ' · ' + nd.n + ' orang · ' + (ok ? 'aktif' : 'hilang, pesan terakhir ' + Math.round(nd.ageMs / 1000) + ' dtk lalu') + '</div>';
+    }).join('');
+  }
+  var items = [];
+  function whenText(c, v) {
+    var ages = c.ages.map(function (a) { return AGE_SHORT[a].toLowerCase(); }), list = ages.length > 1 ? ages.slice(0, -1).join(', ') + ' dan ' + ages[ages.length - 1] : ages[0];
+    var t = '<b>Dipilih jika</b> audiens didominasi ' + list + '.';
+    if (c.group) t += ' Rombongan 3 orang atau lebih menambah skor.';
+    if (c.family) t += ' Keluarga (ada anak bersama dewasa) menambah skor besar.';
+    if (c.gender === 'f') t += ' Audiens perempuan menambah skor, audiens laki-laki mengurangi.';
+    t += ' Jenis ' + c.cat + ' ditayangkan di dua layar dengan brand berbeda: ' + (v === 'p' ? 'versi tegak di standee.' : 'versi lebar di layar besar.');
+    return t;
+  }
+  function buildStrip() {
+    var html = '';
+    D.CATS.forEach(function (cat) {
+      D.CAMPS.filter(function (c) { return c.cat === cat; }).forEach(function (c) {
+        [['l', c.media.yt, c.media.ar], c.media.p ? ['p', c.media.p.yt, c.media.p.ar] : null].forEach(function (v) {
+          if (!v) return;
+          var h = 280, w = Math.round(h * v[2]), cw = Math.max(w, 172), idx = items.length; items.push({ id: c.id, v: v[0], yt: v[1], ar: v[2] });
+          html += '<div class="ci" id="ci' + idx + '" style="width:' + cw + 'px"><div class="th" data-i="' + idx + '" style="width:' + cw + 'px" title="Klik untuk memutar">' +
+            '<img alt="" referrerpolicy="no-referrer" loading="lazy" src="https://img.youtube.com/vi/' + v[1] + '/' + (v[0] === 'l' ? 'mqdefault' : 'hqdefault') + '.jpg"><span class="pl"></span>' +
+            '<span class="fm">' + (v[0] === 'p' ? 'Standee' : 'Layar lebar') + '</span><span class="air"></span></div>' +
+            '<div class="ttl">' + esc(c.name) + '<small>' + esc(c.cat) + '</small></div>' +
+            '<div>' + c.ages.map(function (a) { return '<span class="dot" title="' + AGE_NAME[a] + '" style="background:' + AGE_COLOR[a] + '"></span>'; }).join('') + '<span class="sc">skor sekarang: -</span></div>' +
+            '<div class="when">' + whenText(c, v[0]) + '</div></div>';
+        });
+      });
+    });
+    $('#strip').innerHTML = html;
+    $('#strip').addEventListener('click', function (e) {
+      var th = e.target.closest('.th'); if (!th || th.querySelector('iframe')) return;
+      var it = items[+th.getAttribute('data-i')];
+      var f = document.createElement('iframe'); f.allow = 'autoplay; encrypted-media'; f.title = 'Pratinjau iklan'; f.src = embedUrl(it.yt);
+      f.style.cssText = 'left:0;top:0;width:100%;height:100%'; th.querySelector('.pl').remove(); th.insertBefore(f, th.firstChild);
+    });
+  }
+  function renderCatalog(st) {
+    var cat = st.catalog || {}, has = Object.keys(cat).length, air = {};
+    [['standee', 'Standee'], ['wide', 'Layar besar']].forEach(function (x) {
+      var sc = st.screens[x[0]]; if (!sc || sc.mode !== 'audience' || !CAMP[sc.camp]) return;
+      var usesP = x[0] === 'standee' && CAMP[sc.camp].media.p;
+      items.forEach(function (it, i) { if (it.id === sc.camp && (usesP ? it.v === 'p' : it.v === 'l')) (air[i] = air[i] || []).push(x[1]); });
+    });
+    items.forEach(function (it, i) {
+      var el = $('#ci' + i), v = has ? cat[it.id] : null;
+      el.querySelector('.sc').textContent = 'skor sekarang: ' + (has ? v.toFixed(2).replace('.', ',') : '-');
+      el.querySelector('.air').innerHTML = (air[i] || []).map(function (b) { return '<span class="badge">Tayang: ' + b + '</span>'; }).join('');
+      el.classList.toggle('dim', has && !air[i] && v < 0.35);
+    });
+  }
+
+  var prevScr = {}, hist = [];
+  function nameOf(id) { return CAMP[id] ? CAMP[id].name : 'Konten umum'; }
+  function trackChanges(st) {
+    [['standee', 'Standee'], ['wide', 'Layar besar']].forEach(function (x) {
+      var s = st.screens[x[0]]; if (!s) return;
+      var key = s.camp + '|' + s.mode, prev = prevScr[x[0]];
+      if (prev && prev.key !== key && prev.camp !== s.camp) hist.unshift({ t: Date.now(), scr: x[1], aud: st.aud ? st.aud.label : '', cat: s.cat || '', from: nameOf(prev.camp), to: nameOf(s.camp), why: s.top || '' });
+      prevScr[x[0]] = { key: key, camp: s.camp };
+    });
+    hist = hist.slice(0, 6);
+    function hm(t) { var d = new Date(t); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(function (v) { return String(v).padStart(2, '0'); }).join(':'); }
+    $('#chg').innerHTML = hist.length ? hist.map(function (h) { return '<div><span class="muted mono">' + hm(h.t) + '</span> · <b>' + esc(h.aud) + '</b>' + (h.cat ? ' → jenis <b>' + esc(h.cat) + '</b>' : '') + '<br>' + h.scr + ': ' + esc(h.from) + ' → <b>' + esc(h.to) + '</b></div>'; }).join('') : '<span class="muted small">Belum ada perubahan.</span>';
+  }
+  function renderMeta(st) {
+    $('#audLabel').textContent = st.aud && st.n ? st.aud.label : '-';
+    $('#catLabel').textContent = st.cat && st.n ? 'Jenis iklan: ' + st.cat : 'Jenis iklan: -';
+    if (st.n) $('#aggBars').insertAdjacentHTML('beforeend', '<div class="bk"><span>Perempuan (P)</span><span class="tr"><span style="width:' + (st.gen.f / st.n * 100) + '%;background:#d6409f"></span></span><span class="mono">' + st.gen.f + '</span></div><div class="bk"><span>Laki-laki (L)</span><span class="tr"><span style="width:' + (st.gen.m / st.n * 100) + '%;background:#64748b"></span></span><span class="mono">' + st.gen.m + '</span></div>');
+  }
+
+  /* ---------- aliran dari server ---------- */
+  var known = {};
+  function onState(st) {
+    lastState = st;
+    if (modelOk) alertMsg('');
+    var newMsg = false;
+    st.nodes.forEach(function (nd) {
+      var c = cams.filter(function (x) { return x.id === nd.node; })[0], key = nd.node + ':' + nd.ts;
+      if (c && nd.ts === c.lastSent && !measured[key]) { measured[key] = true; var ms = Date.now() - c.lastSent; e2e.push(ms); if (e2e.length > 40) e2e.shift(); $('#lat').textContent = Math.round(median(e2e)) + ' ms (n=' + e2e.length + ')'; }
+      if (known[nd.node] !== nd.ts) { known[nd.node] = nd.ts; newMsg = true; }
+    });
+    trackChanges(st); renderScreens(st); renderCatalog(st); renderAgg(st); renderMeta(st); updateArrows();
+    if (newMsg) { packet('ps0'); packet('ps1'); }
+  }
+  function connect() {
+    var es = new EventSource('/demo/events');
+    es.addEventListener('state', function (e) { onState(JSON.parse(e.data)); });
+    es.onerror = function () { alertMsg('Server tidak terhubung. Pastikan node server.js berjalan.'); };
+  }
+  connect();
+
+  /* ---------- mulai ---------- */
+  var auto = new URLSearchParams(location.search).get('auto');
+  var srcs = auto ? auto.split(',') : null;
+  addCam(srcs ? srcs[0] : null); addCam(srcs ? srcs[1] : null);
+  window.__demo = { cams: cams, get st() { return lastState; }, e2e: function () { return e2e; } };
+  if (srcs) { cams.forEach(function (c) { camStart(c); }); }
+  buildStrip();
+  layoutArrows();
+})();
+</script>
+</body>
+</html>
