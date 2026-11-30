@@ -31,8 +31,31 @@ h1 { font: 700 26px/1.1 var(--font-head); margin: 0; }
 .arrows path.idle { stroke: #9fb0bc; stroke-dasharray: 3 7; }
 @keyframes dash { to { stroke-dashoffset: -14; } }
 .arrows circle { filter: drop-shadow(0 0 4px rgba(10, 108, 139, 0.6)); }
+.srcsel { appearance: none; -webkit-appearance: none; cursor: pointer; width: max-content; max-width: 100%; margin-top: 3px; font: 500 12.5px var(--font-body, inherit); color: inherit;
+  padding: 4px 34px 4px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background-color: var(--surface-2); background-repeat: no-repeat; background-position: right 12px center; background-size: 11px 7px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2351606b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.srcsel:hover { border-color: #9fb8c4; }
+.camh { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.cctvico { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 14px; background: #e8f4f8; border: 1px solid #bfe0ea; }
+.camt { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; } .camt b { font: 700 17px var(--font-head, inherit); letter-spacing: 0.04em; } .camt span { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.view .ov { position: absolute; z-index: 2; font: 600 12px ui-monospace, Menlo, monospace; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; letter-spacing: 0.04em; pointer-events: none; }
+.view .tl { left: 10px; top: 8px; display: flex; align-items: center; gap: 6px; } .view .tr { right: 10px; top: 8px; } .view .bl { left: 10px; bottom: 8px; } .view .br { right: 10px; bottom: 8px; opacity: 0.7; }
+.rec { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; animation: recb 1.2s infinite; } @keyframes recb { 50% { opacity: 0.15; } }
+.topbar { display: flex; align-items: center; justify-content: space-between; position: relative; }
+.kebab { border: 0; background: transparent; cursor: pointer; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: var(--muted, #6b7d89); } .kebab:hover { background: var(--surface-2); }
+.kebab svg { width: 20px; height: 20px; }
+.menu { position: absolute; right: 0; top: 42px; z-index: 20; width: 300px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(15, 40, 55, 0.14); padding: 12px 14px; }
+.menu[hidden] { display: none; }
+.menu .mh { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted, #6b7d89); margin-bottom: 8px; }
+.opt { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.opt .tx { flex: 1; font-size: 13px; line-height: 1.35; } .opt .tx small { display: block; color: var(--muted, #6b7d89); font-size: 11.5px; margin-top: 2px; }
+.sw { position: relative; flex: none; width: 40px; height: 22px; border-radius: 999px; background: #c9d4db; transition: background 0.15s; }
+.sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.15s; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+.opt input { display: none; } .opt input:checked + .sw { background: #16a34a; } .opt input:checked + .sw::after { transform: translateX(18px); }
 .camrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
-.cam h3 { font: 600 14px var(--font-head); margin: 0 0 8px; display: flex; justify-content: space-between; gap: 8px; }
+.camrow:has(.cam:only-child) { grid-template-columns: minmax(300px, 640px); justify-content: center; }
+.cam h3_ { font: 600 14px var(--font-head); margin: 0 0 8px; display: flex; justify-content: space-between; gap: 8px; }
 .view { position: relative; background: #05090c; border-radius: 10px; overflow: hidden; aspect-ratio: 4 / 3; }
 .view img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .mini { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
@@ -43,15 +66,28 @@ h1 { font: 700 26px/1.1 var(--font-head); margin: 0; }
 .agg { border: 2px solid var(--accent); }
 .agg-h { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 8px; }
 .agg-h b { font: 700 16px var(--font-head); }
+.eco svg { width: 14px; height: 14px; vertical-align: -2px; margin-right: 5px; }
+.eco { margin-top: 4px; font-size: 12px; font-weight: 600; color: #15803d; background: #e8f7ee; border: 1px solid #b7e4c7; border-radius: 999px; padding: 2px 10px; display: inline-block; }
 .aggstate { font-size: 12.5px; font-weight: 600; } .aggstate.ok { color: var(--ok); } .aggstate.warn { color: var(--warn); } .aggstate.bad { color: var(--bad); }
 .agg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 @media (max-width: 980px) { .agg-grid { grid-template-columns: 1fr; } }
+/* Riwayat tidak ikut menentukan tinggi kartu: tingginya mengikuti kolom kiri, sisanya digulir. */
+.hist { position: relative; min-width: 0; }
+.hist > .k { margin-bottom: 0; }
+.hist > .chg { position: absolute; top: 26px; bottom: 0; left: 0; right: 0; max-height: none; overflow-y: auto; }
+@media (max-width: 980px) { .hist { height: 260px; } }
 .k { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
 .bign { font: 700 34px/1 var(--font-head); }
 .audlab { display: inline-block; margin: 4px 6px 0 0; font-size: 12.5px; font-weight: 600; color: var(--accent); background: #e3f1f6; border-radius: 999px; padding: 2px 10px; }
-.bk { display: grid; grid-template-columns: 110px 1fr 24px; gap: 8px; align-items: center; font-size: 12px; margin: 2px 0; }
+.bars2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; } .bars2 > div { min-width: 0; }
+.sec { margin-bottom: 10px; } .sh { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted, #6b7d89); margin: 2px 0 3px; }
+@media (max-width: 760px) { .bars2 { grid-template-columns: 1fr; } }
+.bk { display: grid; grid-template-columns: 118px 1fr 28px; gap: 8px; align-items: center; font-size: 12px; margin: 2px 0; }
 .bk .tr { height: 7px; border-radius: 4px; background: var(--surface-2); overflow: hidden; } .bk .tr span { display: block; height: 100%; transition: width 0.3s; }
 .nodes { margin-top: 8px; font-size: 12.5px; } .nodes .pl { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.qw { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 6px; } .qt { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted, #6b7d89); margin-right: 4px; }
+.qc { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted, #6b7d89); } .qc.nx { border-color: #0b6c8b; color: #0b6c8b; background: #fff; } .qc.on { background: #0b6c8b; border-color: #0b6c8b; color: #fff; } .qa { color: var(--muted, #6b7d89); font-size: 12px; }
+.chg { overflow-y: auto; padding-right: 4px; overscroll-behavior: contain; }
 .ce { margin-top: 8px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
 .ce:first-child { margin-top: 10px; border-color: var(--accent, #0b6c8b); background: #fff; }
 .ch { display: flex; align-items: center; gap: 8px; font-size: 13px; flex-wrap: wrap; } .ch .arr { color: var(--muted, #6b7d89); }
@@ -76,19 +112,30 @@ h1 { font: 700 26px/1.1 var(--font-head); margin: 0; }
 .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 3px; }
 .scrow { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
 @media (max-width: 860px) { .scrow { grid-template-columns: 1fr; } }
-.photo { position: relative; border-radius: 10px; overflow: hidden; background: #111; }
-.photo > img { display: block; width: 100%; height: auto; }
+.photo { position: relative; border-radius: 10px; overflow: hidden; background: #111; aspect-ratio: 2.28 / 1; }   /* tinggi sama untuk kedua layar; foto yang lebih tinggi dipotong di bawah */
+.photo > .ph { position: relative; }
+.ph > img { display: block; width: 100%; height: auto; filter: brightness(40%); }
 .vid { position: absolute; overflow: hidden; background: #000; box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.45); }
 .vid iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
 .vid::after { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 38%); pointer-events: none; }
-.meta { margin-top: 8px; font-size: 13px; } .why { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.meta { margin-top: 8px; font-size: 13px; }
+.mrow { display: flex; align-items: center; gap: 6px; height: 30px; } .mrow .pill { margin-left: 0; }
+.nowp { margin-left: auto; display: inline-flex; align-items: center; } .nowp .qc { font-size: 12.5px; padding: 0 12px; height: 24px; box-sizing: border-box; display: inline-flex; align-items: center; line-height: 1; }
+.nowp .qc.eco { color: #fff; background: #16a34a; border-color: #16a34a; font-weight: 700; display: inline-flex; align-items: center; } .nowp .qc.eco svg { width: 14px; height: 14px; margin-right: 6px; } .nowp .qc.eco svg * { stroke: #fff; } .nowp .qc.eco svg path:nth-of-type(1) { fill: #fff; } .nowp .qc.eco svg path:nth-of-type(2) { stroke: #16a34a; }
+.why { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
 .pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; margin-left: 6px; }
+.pill.off { color: #15803d; border-color: #86d6a3; background: #e8f7ee; font-weight: 700; } .pill.off svg { width: 13px; height: 13px; vertical-align: -2px; margin-right: 4px; }
 .pill.acc { color: var(--accent); } .pill.mute { color: var(--muted); }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>SmartSign Demo</h1>
+  <div class="topbar"><h1>SmartSign Demo</h1>
+    <button class="kebab" id="kebab" title="Pengaturan" aria-label="Pengaturan"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+    <div class="menu" id="menu" hidden><div class="mh">Pengaturan</div>
+      <label class="opt"><span class="tx">Ganti iklan langsung<small id="optHint">Hidup: iklan langsung diganti saat CCTV berubah</small></span><input type="checkbox" id="optImm" checked><span class="sw"></span></label>
+    </div>
+  </div>
   <div class="alert" id="alert" hidden>Menunggu agregator…</div>
   <div class="flow" id="flow">
     <svg class="arrows" id="arrows" aria-hidden="true"></svg>
@@ -96,14 +143,14 @@ h1 { font: 700 26px/1.1 var(--font-head); margin: 0; }
     <div class="gap"></div>
     <section class="tier">
       <div class="card agg" id="agg">
-        <div class="agg-h"><div><b>Agregator · pengambil keputusan</b><div class="small muted">Menggabungkan semua kamera, lalu memutuskan konten tiap layar</div></div><div class="aggstate" id="aggState">Menunggu kamera</div></div>
+        <div class="agg-h"><div><b>Agregator · pengambil keputusan</b><div class="small muted">Menggabungkan semua kamera, lalu memutuskan konten tiap layar</div></div><div style="text-align:right"><div class="aggstate" id="aggState">Menunggu kamera</div><div class="eco" id="eco" hidden></div></div></div>
         <div class="agg-grid">
           <div>
             <div class="k">Audiens gabungan</div>
             <div class="bign" id="aggN">0</div><div><span class="audlab" id="audLabel">-</span><span class="audlab" id="catLabel">Jenis iklan: -</span></div>
             <div id="aggBars" style="margin-top:8px"></div><div class="nodes" id="aggNodes"></div>
           </div>
-          <div>
+          <div class="hist">
             <div class="k">Riwayat keputusan</div>
             <div class="chg" id="chg"><span class="muted small">Belum ada perubahan.</span></div>
           </div>
@@ -115,12 +162,12 @@ h1 { font: 700 26px/1.1 var(--font-head); margin: 0; }
     <section class="tier">
       <div class="scrow">
         <div class="card" id="scStandee">
-          <div class="photo"><img id="imgP" alt="" referrerpolicy="no-referrer" src="https://multitouchtables.net/wp-content/uploads/2020/03/4K-mall-kiosk-slider.jpg"><div class="vid" id="vidP" style="left:41.6%;top:8.1%;width:18.3%;height:64.1%"></div></div>
-          <div class="meta"><b>Standee</b><span id="mdP"></span><div class="why" id="whyP"></div></div>
+          <div class="photo"><div class="ph"><img id="imgP" alt="" referrerpolicy="no-referrer" src="https://multitouchtables.net/wp-content/uploads/2020/03/4K-mall-kiosk-slider.jpg"><div class="vid" id="vidP" style="left:41.6%;top:8.1%;width:18.3%;height:64.1%"></div></div></div>
+          <div class="meta"><div class="mrow"><b>Standee</b><span id="mdP"></span><span class="nowp" id="nowP"></span></div><div class="why" id="whyP"></div></div>
         </div>
         <div class="card" id="scWide">
-          <div class="photo"><img id="imgL" alt="" referrerpolicy="no-referrer" src="https://www.pickcel.com/blog/images/shopping-mall-signage/mall-signage-displaying-flash-sale.jpg"><div class="vid" id="vidL" style="left:27.2%;top:13.7%;width:42.7%;height:50.2%"></div></div>
-          <div class="meta"><b>Layar besar</b><span id="mdL"></span><div class="why" id="whyL"></div></div>
+          <div class="photo"><div class="ph"><img id="imgL" alt="" referrerpolicy="no-referrer" src="https://www.pickcel.com/blog/images/shopping-mall-signage/mall-signage-displaying-flash-sale.jpg"><div class="vid" id="vidL" style="left:27.2%;top:13.7%;width:42.7%;height:50.2%"></div></div></div>
+          <div class="meta"><div class="mrow"><b>Layar besar</b><span id="mdL"></span><span class="nowp" id="nowL"></span></div><div class="why" id="whyL"></div></div>
         </div>
       </div>
     </section>
@@ -132,14 +179,37 @@ h1 { font: 700 26px/1.1 var(--font-head); margin: 0; }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var AGE = ['c', 't', 'a', 's'], AGE_NAME = { c: 'Anak (<10)', t: 'Remaja (10-19)', a: 'Dewasa (20-59)', s: 'Lansia (60+)' }, AGE_COLOR = { c: '#e8870c', t: '#d6409f', a: '#2f80ed', s: '#2a9d6f' }, AGE_SHORT = { c: 'Anak', t: 'Remaja', a: 'Dewasa', s: 'Lansia' };
   var CFG = null, CAMP = {}, last = null, items = [], hist = [], prev = {}, seenTs = {}, host = location.hostname;
-  var SCREEN_UI = { standee: { vid: '#vidP', md: '#mdP', why: '#whyP', card: '#scStandee' }, wide: { vid: '#vidL', md: '#mdL', why: '#whyL', card: '#scWide' } };
+  var SCREEN_UI = { standee: { vid: '#vidP', md: '#mdP', why: '#whyP', now: '#nowP', card: '#scStandee' }, wide: { vid: '#vidL', md: '#mdL', why: '#whyL', now: '#nowL', card: '#scWide' } };
 
   /* ---------- pratinjau kamera dan layar yang disematkan ---------- */
+  var ECO_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="#4ade80" stroke-width="3"/><path d="M46 17C30 17 19 25 19 38c0 3 .8 5.600 2.200 7.600L16 51l3 1.400 4.900-5.400C26 48.400 28.600 49 31 49c13 0 17-13 15-32z" fill="#4ade80"/><path d="M24 43c4-9 10-14 18-18" fill="none" stroke="#052e16" stroke-width="2.200" stroke-linecap="round"/></svg>';
+  var CCTV_SVG = '<svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true"><path d="M6 8h6v48H6z" fill="#51606b"/><path d="M12 22h12v6H12z" fill="#51606b"/><g transform="rotate(14 40 30)"><rect x="22" y="18" width="34" height="18" rx="4" fill="#0b6c8b"/><rect x="50" y="21" width="10" height="12" rx="2" fill="#0a516a"/><circle cx="58" cy="27" r="4.6" fill="#0d2a35" stroke="#7dd3e8" stroke-width="1.6"/><circle cx="58" cy="27" r="1.6" fill="#7dd3e8"/><rect x="26" y="14" width="26" height="5" rx="2" fill="#0a516a"/><circle cx="29" cy="27" r="2" fill="#ef4444"/></g></svg>';
+  function tickClock() { var d = new Date(), p = function (v) { return String(v).padStart(2, '0'); }, t = p(d.getDate()) + '-' + p(d.getMonth() + 1) + '-' + d.getFullYear() + '  ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); Array.prototype.forEach.call(document.querySelectorAll('[data-clock]'), function (e) { e.textContent = t; }); }
+  setInterval(tickClock, 1000);
+  (function settings() {
+    var k = $('#kebab'), m = $('#menu'), o = $('#optImm'), h = $('#optHint');
+    function hint() { h.textContent = o.checked ? 'Hidup: iklan langsung diganti saat CCTV berubah' : 'Mati: iklan yang sedang tayang diselesaikan dulu'; }
+    k.addEventListener('click', function (e) { e.stopPropagation(); m.hidden = !m.hidden; });
+    document.addEventListener('click', function (e) { if (!m.contains(e.target)) m.hidden = true; });
+    fetch('/setting').then(function (r) { return r.json(); }).then(function (d) { o.checked = !!d.immediate; hint(); }).catch(function () {});
+    o.addEventListener('change', function () { hint(); fetch('/setting?immediate=' + (o.checked ? '1' : '0')).catch(function () {}); });
+  })();
   function buildCams() {
     $('#camRow').innerHTML = Object.keys(CFG.cams).map(function (id) {
-      return '<div class="card cam" data-id="' + id + '"><h3><span>' + esc(id) + '</span><span class="pillst wait" data-st>menunggu</span></h3><div class="view"><img alt="" src="http://' + host + ':' + CFG.cams[id] + '/stream.mjpg"></div>' +
+      var no = Object.keys(CFG.cams).indexOf(id) + 1;
+      return '<div class="card cam" data-id="' + id + '"><div class="camh"><span class="cctvico">' + CCTV_SVG + '</span><div class="camt"><b>CCTV ' + String(no).padStart(2, '0') + '</b><select class="srcsel" data-port="' + CFG.cams[id] + '" title="Sumber rekaman (demo: video pengganti CCTV)"></select></div><span class="pillst bad" data-st hidden>hilang</span></div>' +
+        '<div class="view"><img alt="" src="http://' + host + ':' + CFG.cams[id] + '/stream.mjpg"><div class="ov tl"><i class="rec"></i>REC</div><div class="ov tr" data-clock></div><div class="ov bl">CAM ' + String(no).padStart(2, '0') + '</div><div class="ov br">CCTV</div></div>' +
         '<div class="mini"><div><div class="l">FPS</div><div class="v" data-fps>-</div></div><div><div class="l">Inferensi</div><div class="v" data-inf>-</div></div><div><div class="l">Orang</div><div class="v" data-n>0</div></div><div><div class="l">Pesan</div><div class="v" data-age>-</div></div></div></div>';
     }).join('');
+    // dropdown video: daftar klip diminta dari tiap kamera, pilihan dikirim balik ke kamera itu
+    Array.prototype.forEach.call(document.querySelectorAll('.srcsel'), function (sel) {
+      var base = 'http://' + host + ':' + sel.getAttribute('data-port');
+      fetch(base + '/sources').then(function (r) { return r.json(); }).then(function (d) {
+        sel.innerHTML = d.clips.map(function (c) { return '<option value="' + esc(c) + '"' + (c === d.current ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('');
+      }).catch(function () {});
+      sel.addEventListener('change', function () { fetch(base + '/source?name=' + encodeURIComponent(sel.value)).catch(function () {}); });
+      setInterval(function () { fetch(base + '/sources').then(function (r) { return r.json(); }).then(function (d) { if (sel.value !== d.current && document.activeElement !== sel) sel.value = d.current; }).catch(function () {}); }, 1500); /* syncSel */
+    });
   }
   function buildScreens() {
     Object.keys(CFG.screens).forEach(function (sid) {
@@ -179,9 +249,9 @@ h1 { font: 700 26px/1.1 var(--font-head); margin: 0; }
   function renderStrip(st) {
     var cat = st.catalog || {}, has = Object.keys(cat).length, air = {};
     Object.keys(st.screens).forEach(function (sid) {
-      var s = st.screens[sid]; if (s.mode !== 'audience' || !s.ad) return;
+      var s = st.screens[sid]; if (!(s.playing || s.ad)) return;
       var portrait = CFG.screens[sid].format === 'portrait';
-      items.forEach(function (it, i) { if (it.id === s.ad && it.v === (portrait ? 'p' : 'l')) (air[i] = air[i] || []).push(sid === 'standee' ? 'Standee' : 'Layar besar'); });
+      items.forEach(function (it, i) { if (it.id === (s.playing || s.ad) && it.v === (portrait ? 'p' : 'l')) (air[i] = air[i] || []).push(sid === 'standee' ? 'Standee' : 'Layar besar'); });
     });
     items.forEach(function (it, i) {
       var el = $('#ci' + i), v = has ? cat[it.id] : null;
@@ -226,7 +296,7 @@ h1 { font: 700 26px/1.1 var(--font-head); margin: 0; }
     var newMsg = false;
     st.nodes.forEach(function (nd) {
       var card = document.querySelector('.cam[data-id="' + nd.id + '"]'); if (!card) return;
-      var s = card.querySelector('[data-st]'); s.className = 'pillst ' + (nd.state === 'online' ? 'ok' : nd.state === 'lost' ? 'bad' : 'wait'); s.textContent = nd.state === 'online' ? 'aktif' : nd.state === 'lost' ? 'hilang' : 'menunggu';
+      var s = card.querySelector('[data-st]'); s.hidden = nd.state !== 'lost'; s.className = 'pillst bad'; s.textContent = 'hilang';
       card.querySelector('[data-fps]').textContent = nd.fps; card.querySelector('[data-inf]').textContent = Math.round(nd.infer_ms) + ' ms'; card.querySelector('[data-n]').textContent = nd.n; card.querySelector('[data-age]').textContent = nd.state === 'waiting' ? '-' : (nd.age_ms / 1000).toFixed(1) + ' dtk';
       var k = nd.id + ':' + Math.floor((st.ts - nd.age_ms) / 500); if (nd.state === 'online' && nd.age_ms < 1500 && !seenTs[nd.id + Math.floor((st.ts - nd.age_ms) / 1000)]) { seenTs[nd.id + Math.floor((st.ts - nd.age_ms) / 1000)] = 1; newMsg = true; packet('pc-' + nd.id); }
     });
@@ -234,21 +304,41 @@ h1 { font: 700 26px/1.1 var(--font-head); margin: 0; }
     if (st.state === 'none') { el.className = 'aggstate'; el.textContent = 'Menunggu kamera'; }
     else { el.className = 'aggstate ' + (online === 0 ? 'bad' : online < st.nodes.length ? 'warn' : 'ok'); el.textContent = online === 0 ? 'Semua kamera hilang · layar jatuh ke konten umum' : online + ' dari ' + st.nodes.length + ' kamera aktif'; }
     $('#aggN').textContent = st.n; $('#audLabel').textContent = st.n ? st.aud.label : '-'; $('#catLabel').textContent = 'Jenis iklan: ' + (st.n && st.cat ? st.cat : '-');
-    $('#aggBars').innerHTML = AGE.map(function (k) { var v = st.counts[k] || 0; return '<div class="bk"><span>' + AGE_NAME[k] + '</span><span class="tr"><span style="width:' + (st.n ? v / st.n * 100 : 0) + '%;background:' + AGE_COLOR[k] + '"></span></span><span class="mono">' + v + '</span></div>'; }).join('') +
-      [['Perempuan (P)', 'f', '#d6409f'], ['Laki-laki (L)', 'm', '#64748b']].map(function (g) { var v = st.gen[g[1]]; return '<div class="bk"><span>' + g[0] + '</span><span class="tr"><span style="width:' + (st.n ? v / st.n * 100 : 0) + '%;background:' + g[2] + '"></span></span><span class="mono">' + v + '</span></div>'; }).join('');
+    function bar(label, v, tot, color) { return '<div class="bk"><span>' + label + '</span><span class="tr"><span style="width:' + (tot ? Math.min(100, v / tot * 100) : 0) + '%;background:' + color + '"></span></span><span class="mono">' + v + '</span></div>'; }
+    function sec(title, rows) { return '<div class="sec"><div class="sh">' + title + '</div>' + rows + '</div>'; }
+    var grp = st.grp || {}, cage = st.cage || {}, pair = st.pair || {}, ng = Object.keys(grp).reduce(function (t, k) { return t + (grp[k] || 0); }, 0), na = (cage.y || 0) + (cage.m || 0) + (cage.o || 0), np = (pair.y || 0) + (pair.m || 0) + (pair.o || 0);
+    var GRPN = [['couple', 'Pasangan', '#c2417a'], ['family', 'Keluarga', '#e8870c'], ['women', 'Teman perempuan', '#d6409f'], ['men', 'Teman laki-laki', '#64748b'], ['group', 'Rombongan campuran', '#7c6fd0'], ['solo', 'Sendirian', '#9fb0bc']];
+    $('#aggBars').innerHTML = '<div class="bars2"><div>' +
+      sec('Usia', AGE.map(function (k) { return bar(AGE_NAME[k], st.counts[k] || 0, st.n, AGE_COLOR[k]); }).join('')) +
+      sec('Gender', bar('Perempuan', st.gen.f, st.n, '#d6409f') + bar('Laki-laki', st.gen.m, st.n, '#64748b')) +
+      '</div><div>' +
+      sec('Kelompok (berjalan bersama)', GRPN.map(function (g) { return bar(g[1], Math.round((grp[g[0]] || 0) * 10) / 10, ng, g[2]); }).join('')) +
+      sec('Usia dewasa (dari wajah)', bar('Muda (<30)', cage.y || 0, na, '#2f80ed') + bar('Matang (30-49)', cage.m || 0, na, '#2a9d6f') + bar('Senior (50+)', cage.o || 0, na, '#8b5cf6')) +
+      sec('Usia pasangan', bar('Muda', pair.y || 0, np, '#2f80ed') + bar('Dewasa', pair.m || 0, np, '#2a9d6f') + bar('Senior', pair.o || 0, np, '#8b5cf6')) +
+      '</div></div>';
     $('#aggNodes').innerHTML = st.nodes.map(function (nd) { var ok = nd.state === 'online'; return '<div><span class="pl" style="background:' + (ok ? 'var(--ok)' : nd.state === 'lost' ? 'var(--bad)' : '#9fb0bc') + '"></span>' + esc(nd.id) + ' · ' + nd.n + ' orang · ' + (ok ? 'aktif' : nd.state === 'lost' ? 'hilang (' + nd.lwt + ')' : 'menunggu') + '</div>'; }).join('');
     var changes = {}, chgCat = '';
     Object.keys(st.screens).forEach(function (sid) {
-      var s = st.screens[sid], ui = SCREEN_UI[sid], key = (s.ad || 'general') + '|' + s.mode, p = prev[sid];
-      if (p && p.key !== key && p.ad !== s.ad) changes[sid] = nameOf(s.ad), chgCat = s.cat || chgCat;
-      prev[sid] = { key: key, ad: s.ad };
-      if (ui) { $(ui.md).innerHTML = '<span class="pill ' + (s.mode === 'audience' ? 'acc' : 'mute') + '">' + (st.state === 'none' ? 'Menunggu kamera' : s.mode === 'audience' ? 'Berbasis audiens' : 'Konten umum') + '</span>'; $(ui.why).textContent = s.why; }
+      var s = st.screens[sid], ui = SCREEN_UI[sid], key = (s.cat || 'general') + '|' + s.mode, p = prev[sid];
+      if (p && p.key !== key) changes[sid] = nameOf((s.queue || [])[0]), chgCat = s.cat || chgCat;   // riwayat mencatat pergantian jenis, bukan putaran antrian
+      prev[sid] = { key: key };
+      if (ui) { $(ui.md).innerHTML = s.mode === 'off' ? '' : '<span class="pill ' + (s.mode === 'audience' ? 'acc' : s.mode === 'off' ? 'off' : 'mute') + '">' + (st.state === 'none' ? 'Menunggu kamera' : s.mode === 'audience' ? 'Berbasis audiens' : s.mode === 'umum' ? 'Konten umum' : 'Konten umum') + '</span>'; $(ui.why).textContent = s.why; var np = (s.mode === 'audience' || s.mode === 'umum') ? (s.playing || s.ad) : null; $(ui.now).innerHTML = s.mode === 'off' ? '<span class="qc eco">' + ECO_SVG + 'Eco mode</span>' : np ? '<span class="qc on">' + esc(nameOf(np)) + '</span>' : ''; }
     });
     if (Object.keys(changes).length) hist.unshift({ t: Date.now(), aud: st.aud.label, cat: chgCat, ch: changes });
-    hist = hist.slice(0, 5);
+    hist = hist.slice(0, 50);
     function hm(t) { var d = new Date(t); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(function (v) { return String(v).padStart(2, '0'); }).join(':'); }
+    function queueHtml(s) {
+      if (s.mode === 'umum') return '<div class="qw"><span class="qt">Tayang</span><span class="qc on">' + esc(nameOf(s.playing || s.ad)) + '</span><span class="qa">→</span><span class="qt">semua brand bergantian</span></div><div>' + esc(s.why) + '</div>';
+      var head = (s.queue || [])[0], pl = s.playing;
+      if (!head && !pl) return esc(s.why);
+      var next = !head ? 'tetap iklan ini' : head === pl ? nameOf(head) + ' (tetap)' : nameOf(head);
+      return '<div class="qw">' + (pl ? '<span class="qt">Tayang</span><span class="qc on">' + esc(nameOf(pl)) + '</span><span class="qa">→</span>' : '') + '<span class="qt">Berikutnya</span><span class="qc' + (head && head !== pl ? ' nx' : '') + '">' + esc(next) + '</span></div><div>' + esc(s.why) + '</div>';
+    }
     function brand(h, sid, lab) { return h.ch[sid] ? '<span class="cb"><i>' + lab + '</i>' + esc(h.ch[sid]) + '</span>' : ''; }
     $('#chg').innerHTML = hist.length ? hist.map(function (h) { return '<div class="ce"><div class="ch"><span class="muted mono">' + hm(h.t) + '</span><span>' + esc(h.aud) + '</span>' + (h.cat ? '<span class="arr">→</span><b>' + esc(h.cat) + '</b>' : '') + '</div><div class="cbs">' + brand(h, 'standee', 'Standee') + brand(h, 'wide', 'Layar besar') + '</div></div>'; }).join('') : '<span class="muted small">Belum ada perubahan.</span>';
+    var en = st.energy || {}, offTot = Object.keys(en.off_s || {}).reduce(function (t, k) { return t + en.off_s[k]; }, 0), offMax = Math.max.apply(null, [0].concat(Object.keys(en.off_s || {}).map(function (k) { return en.off_s[k]; })));
+    var eco = $('#eco'); eco.hidden = !(offTot > 0);
+    if (offTot > 0) eco.innerHTML = ECO_SVG + 'Hemat energi: layar mati ' + Math.floor(offMax / 60) + ':' + String(Math.floor(offMax % 60)).padStart(2, '0') + ' · ± ' + (en.saved_wh < 1 ? en.saved_wh.toFixed(2) : en.saved_wh.toFixed(1)) + ' Wh (estimasi)';
     renderStrip(st); arrows(st);
     if (Object.keys(st.screens).length && st.state === 'edge') { Object.keys(CFG.screens).forEach(function (sid) { }); }
   }
@@ -264,5 +354,6 @@ h1 { font: 700 26px/1.1 var(--font-head); margin: 0; }
   });
 })();
 </script>
+<script src="/mqtt_panel.js"></script>
 </body>
 </html>

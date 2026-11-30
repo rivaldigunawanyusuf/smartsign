@@ -6,7 +6,9 @@ mengirim perintah ke tiap layar (brand berbeda dalam jenis yang sama). Juga meny
 Contoh: python -m smartsign.aggregator
 """
 import argparse
+import json
 import math
+import random
 import os
 import statistics
 import threading
@@ -17,7 +19,17 @@ from . import config
 from .mqtt_util import Bus
 from .webserver import App, Hub
 
+GRP_KEYS = ("couple", "family", "women", "men", "group", "solo")
 TTL = 9.0      # detik tanpa pesan -> kamera dianggap hilang
+# Estimasi daya layar (watt). ASUMSI umum signage komersial, bukan hasil ukur; ganti dengan spesifikasi layar sebenarnya.
+SCREEN_WATTS = {"standee": 150.0, "wide": 350.0}
+# Jenis iklan hanya boleh DITARGETKAN bila ada bukti spesifik tentang audiens (keluarga, anak, pasangan, kelompok perempuan).
+# Kecocokan usia saja bukan bukti: semua orang dewasa "cocok" dengan iklan dewasa. Tanpa bukti -> rotasi umum semua brand.
+EVIDENCE_MIN = 0.3
+UMUM_SCORE = 0.25
+WINDOW = 6     # keputusan memakai rata-rata skor per jenis selama sekian detik terakhir (konteks DOMINAN, bukan sesaat)
+HOLD_LOW = 10  # deteksi tidak stabil: tahan keputusan terakhir sekian detik sebelum jatuh ke konten umum
+DWELL = 2      # jenis baru harus unggul berturut-turut sekian detik sebelum menggantikan jenis sekarang
 TAU = 2.0      # tetapan waktu penghalusan (detik)
 
 
@@ -43,7 +55,22 @@ class Aggregator:
         self.status = {}         # id -> "online"/"offline" dari Last Will
         self.ema = None
         self.cur_cat = None
+        self.cand, self.cand_n = None, 0
+        self.immediate = True     # pengaturan (bawaan hidup): True = ganti iklan langsung saat keputusan berubah, False = tunggu iklan yang tayang selesai
+        self.feed = deque(maxlen=150)      # lalu lintas MQTT terakhir, untuk panel di halaman pemantau
+        self.feed_hub = Hub()
+        self.feed_last = {}
+        self.hist = deque(maxlen=WINDOW)   # skor per jenis tiap detik terakhir
+        self.low_since = None     # sejak kapan deteksi tidak stabil
+        self.umum_off = None      # titik mulai rotasi umum (acak, supaya tidak menyiratkan jenis tertentu)
+        self.empty_since = None   # sejak kapan mal terdeteksi kosong
+        self.last_dec = None      # keputusan audiens terakhir, ditahan selama masa tunggu kosong
+        self.empty_after = a.empty_after
+        self.off_s = {}           # id layar -> total detik layar mati (hemat energi)
+        self.last_tick = None
         self.cmd = {}            # screen id -> perintah terakhir
+        self.pair = {}           # jenis -> urutan dua brand teratas (supaya tidak bolak-balik)
+        self.playing = {}        # screen id -> iklan yang dilaporkan sedang tayang
         self.lat = deque(maxlen=40)
         self.hub = Hub()
         self.bus = Bus("aggregator", config.T_AGG_STATUS, host=a.mqtt_host, port=a.mqtt_port)
@@ -55,6 +82,44 @@ class Aggregator:
             self.nodes[msg["node"]] = {"vec": msg["vec"], "at": now, "ts": msg["ts"], "fps": msg.get("fps", 0), "infer_ms": msg.get("infer_ms", 0)}
             self.lat.append(max(0.0, now * 1000 - msg["ts"]))
 
+    NAMES = {"standee": "Standee", "wide": "Layar besar", "cam-a": "CCTV 01", "cam-b": "CCTV 02"}
+
+    def on_raw(self, msg):
+        """Setiap pesan MQTT di broker dicatat (topik, arah, QoS, retained, ukuran, isi ringkas) untuk ditampilkan di panel."""
+        parts = msg.topic.split("/")
+        try:
+            d = json.loads(msg.payload.decode("utf8"))
+        except Exception:
+            d = {}
+        nm = lambda i: self.NAMES.get(i, i)
+        kind, src, dst, brief = "lain", "?", "?", d
+        if len(parts) == 4 and parts[1] == "camera" and parts[3] == "vector":
+            kind, src, dst, brief = "vector", nm(parts[2]), "Agregator", {"n": d["vec"]["n"], "age": d["vec"]["age"], "gen": d["vec"]["gen"], "conf": d["vec"]["conf"]} if d.get("vec") else d
+        elif len(parts) == 4 and parts[3] == "status":
+            kind, src, dst, brief = "status", nm(parts[2]), "Broker", {"state": d.get("state")}
+        elif len(parts) == 4 and parts[1] == "screen" and parts[3] == "command":
+            kind, src, dst = "command", "Agregator", nm(parts[2])
+            brief = {"mode": d.get("mode"), "jenis": d.get("cat"), "iklan": [q["ad"]["id"] for q in d.get("queue", [])] or None}
+        elif len(parts) == 4 and parts[1] == "screen" and parts[3] == "playing":
+            kind, src, dst, brief = "playing", nm(parts[2]), "Agregator", {"tayang": d.get("ad")}
+        elif parts[1:] == ["aggregator", "state"]:
+            kind, src, dst, brief = "state", "Agregator", "Pemantau", {"n": d.get("n"), "label": (d.get("aud") or {}).get("label"), "jenis": d.get("cat")}
+        elif parts[1:] == ["aggregator", "status"]:
+            kind, src, dst, brief = "status", "Agregator", "Broker", {"state": d.get("state")}
+        now = time.time()
+        if kind == "state" and now - self.feed_last.get("state", 0) < 3:   # state terbit tiap detik: tampilkan tiap 3 detik saja
+            return
+        if kind == "state":
+            self.feed_last["state"] = now
+        ev = {"ts": int(now * 1000), "topic": msg.topic, "kind": kind, "src": src, "dst": dst, "qos": 0 if kind == "state" else msg.qos, "retain": bool(msg.retain), "size": len(msg.payload),
+              "brief": json.dumps(brief, ensure_ascii=False, separators=(",", ":"))[:240]}
+        self.feed.append(ev)
+        self.feed_hub.publish(ev)
+
+    def on_playing(self, topic, msg):
+        with self.lock:
+            self.playing[topic.split("/")[2]] = msg.get("ad")
+
     def on_status(self, topic, msg):
         with self.lock:
             self.status[msg["id"]] = msg["state"]
@@ -65,6 +130,8 @@ class Aggregator:
         fresh = [k for k, v in self.nodes.items() if now - v["at"] <= TTL and self.status.get(k) != "offline"]
         counts = {k: 0 for k in config.AGE}
         gen = {"f": 0, "m": 0}
+        grp, cage, pair = dict.fromkeys(GRP_KEYS, 0), dict.fromkeys("ymo", 0), dict.fromkeys("ymo", 0)
+        fam = 0
         n = 0
         conf = 0.0
         for k in fresh:
@@ -73,14 +140,20 @@ class Aggregator:
                 counts[g] += v["age"][g]
             gen["f"] += v["gen"]["f"]
             gen["m"] += v["gen"]["m"]
+            for k in grp:
+                grp[k] += v.get("grp", {}).get(k, 0)
+            fam += v.get("fam", 0)
+            for k in "ymo":
+                cage[k] += v.get("cage", {}).get(k, 0)
+                pair[k] += v.get("pair", {}).get(k, 0)
             n += v["n"]
             conf += v["conf"]
-        return {"total": len(self.nodes), "fresh": len(fresh), "n": n, "counts": counts, "gen": gen, "conf": conf / len(fresh) if fresh else 0.0}
+        return {"total": len(self.nodes), "fresh": len(fresh), "n": n, "counts": counts, "gen": gen, "grp": grp, "cage": cage, "pair": pair, "fam": fam, "conf": conf / len(fresh) if fresh else 0.0}
 
     def smooth(self, m):
         now = time.time()
         if self.ema is None:
-            self.ema = {"t": now, "n": m["n"], "c": dict(m["counts"]), "g": dict(m["gen"])}
+            self.ema = {"t": now, "n": m["n"], "c": dict(m["counts"]), "g": dict(m["gen"]), "grp": dict(m["grp"]), "cage": dict(m["cage"]), "pair": dict(m["pair"]), "fam": m["fam"]}
             return self.ema
         e = self.ema
         a = 1 - math.exp(-(now - e["t"]) / TAU)
@@ -89,19 +162,31 @@ class Aggregator:
             e["c"][k] += a * (m["counts"][k] - e["c"][k])
         e["g"]["f"] += a * (m["gen"]["f"] - e["g"]["f"])
         e["g"]["m"] += a * (m["gen"]["m"] - e["g"]["m"])
+        e["fam"] += a * (m["fam"] - e["fam"])
+        for name in ("grp", "cage", "pair"):
+            for k in e[name]:
+                e[name][k] += a * (m[name][k] - e[name][k])
         e["t"] = now
         return e
 
     @staticmethod
-    def describe(n, counts, gen):
+    def describe(n, counts, gen, grp=None, pair=None, fam=0.0):
+        grp = grp or dict.fromkeys(GRP_KEYS, 0)
+        pair = pair or dict.fromkeys("ymo", 0)
         gt = gen["f"] + gen["m"]
         fshare = gen["f"] / gt if gt else 0.0
-        family = counts["c"] >= 0.5 and (counts["a"] + counts["s"]) >= 0.5
+        # keluarga: kelompok kecil berisi anak dan dewasa yang berjalan bersama, dan menjadi bagian besar audiens
+        family = grp["family"] >= 0.5 and fam >= 0.4 * n and counts["c"] >= 0.5
+        # pasangan: kelompok berdua (satu laki-laki, satu perempuan) menjadi mayoritas audiens
+        couple = grp["couple"] >= 0.5 and grp["couple"] * 2 >= 0.6 * n and counts["c"] < 0.5
+        pa = max("ymo", key=lambda k: pair[k]) if sum(pair.values()) >= 0.5 else None  # usia pasangan yang dominan
         label = "Campuran"
         if n < 0.5:
             label = "Tidak ada audiens"
         elif family:
             label = "Keluarga (dewasa bersama anak)"
+        elif couple:
+            label = "Pasangan" + {"y": " muda", "m": " dewasa", "o": " senior", None: ""}[pa]
         elif counts["c"] >= 0.5 and (counts["a"] + counts["s"]) < 0.5:
             label = "Anak-anak tanpa dewasa"
         elif n >= 1.5 and gt >= 1.5 and fshare >= 0.75:
@@ -110,7 +195,7 @@ class Aggregator:
             label = "Kelompok laki-laki" if n >= 1.5 else "Laki-laki sendiri"
         elif n < 1.5:
             label = "Perempuan sendiri" if fshare >= 0.5 else "Satu orang"
-        return {"label": label, "family": family, "fshare": round(fshare, 2), "gt": gt}
+        return {"label": label, "family": family, "couple": couple, "pair_age": pa if couple else None, "fshare": round(fshare, 2), "gt": gt}
 
     @staticmethod
     def score(ad, share, n, aud):
@@ -120,20 +205,49 @@ class Aggregator:
         parts.append(("kelompok usia sesuai target", 0.9 * fit * (0.6 if len(ad["ages"]) >= 3 else 1.0)))
         parts.append(("prioritas kampanye", {"s": 0.05, "r": 0.0}[ad["prio"]]))
         parts.append(("rombongan 3 orang atau lebih", 0.2 if ad.get("group") and n >= 2.5 else 0.0))
-        parts.append(("ada anak bersama dewasa (keluarga)", 0.45 if ad.get("family") and aud["family"] else 0.0))
+        parts.append(("ada anak bersama dewasa (keluarga)", (1.0 if ad.get("family") else -0.4) if aud["family"] else 0.0))   # ada anak: iklan dewasa tidak boleh menang
         kid = 0.3 * min(1.0, share["c"] / 0.3) if "c" in ad["ages"] and share["c"] >= 0.15 else 0.0
         parts.append(("ada anak di audiens", kid))
+        parts.append(("audiens berupa pasangan (satu laki-laki, satu perempuan)", 0.9 if ad.get("couple") and aud["couple"] else (-0.6 if ad.get("couple") else 0.0)))
+        ca = ad.get("couple_age")
+        pa = aud.get("pair_age")
+        parts.append(("usia pasangan sesuai target iklan", (0.3 if pa in ca else -0.2) if ca and pa and aud["couple"] else 0.0))
         fem = 0.0
         if ad.get("gender") == "f" and aud["gt"] >= 0.75:
-            fem = 0.45 * aud["fshare"] if aud["fshare"] >= 0.6 else (-0.3 if aud["fshare"] <= 0.25 else 0.0)
+            thr = 0.6 if n < 6 else 0.85   # kerumunan besar: "didominasi perempuan" butuh persentase jauh lebih tinggi
+            fem = 0.45 * aud["fshare"] if aud["fshare"] >= thr else (-0.3 if aud["fshare"] <= 0.25 else 0.0)
         parts.append(("audiens didominasi perempuan", fem))
-        return sum(v for _, v in parts), max(parts, key=lambda x: x[1])[0]
+        male = 0.0
+        if ad.get("gender") == "m" and aud["gt"] >= 0.75:
+            mshare = 1.0 - aud["fshare"]
+            male = 0.45 * mshare if mshare >= (0.6 if n < 6 else 0.85) else (-0.3 if mshare <= 0.25 else 0.0)
+        parts.append(("audiens didominasi laki-laki", male))
+        specific = ("ada anak bersama dewasa (keluarga)", "ada anak di audiens", "audiens berupa pasangan (satu laki-laki, satu perempuan)", "usia pasangan sesuai target iklan", "audiens didominasi perempuan", "audiens didominasi laki-laki")
+        evidence = sum(v for name, v in parts if name in specific and v > 0)
+        return sum(v for _, v in parts), max(parts, key=lambda x: x[1])[0], evidence
 
     # ---- keputusan ----
+    def umum_dec(self, why):
+        """Konten umum: iklan jenis 'Umum' (promosi mal), bukan iklan yang menyasar audiens tertentu."""
+        gen = [x["id"] for x in self.ads if x["cat"] == "Umum"]
+        if not gen:
+            return {sid: {"mode": "general", "ad": None, "cat": None, "why": why, "top": "", "queue": []} for sid in self.screens}
+        return {sid: {"mode": "umum", "ad": gen[0], "cat": "Umum", "why": why, "top": "", "queue": gen} for sid in self.screens}
+
     def general(self, why):
+        self.hist.clear()
         self.ema = None
         self.cur_cat = None
-        return {sid: {"mode": "general", "ad": None, "cat": None, "why": why, "top": ""} for sid in self.screens}, {}
+        self.cand, self.cand_n = None, 0
+        return self.umum_dec(why), {}
+
+    def off(self, why):
+        self.hist.clear()
+        self.ema = None
+        self.cur_cat = None
+        self.cand, self.cand_n = None, 0
+        self.last_dec = None
+        return {sid: {"mode": "off", "ad": None, "cat": None, "why": why, "top": "", "queue": []} for sid in self.screens}, {}
 
     def decide(self, m):
         a = self.a
@@ -142,48 +256,107 @@ class Aggregator:
         if not m["fresh"]:
             return self.general(f"Semua kamera tidak merespons lebih dari {int(TTL)} detik, layar menayangkan konten umum.")
         if m["n"] == 0:
+            now = time.time()
+            if self.empty_since is None:
+                self.empty_since = now
+            empty_for = now - self.empty_since
+            if empty_for >= self.empty_after:
+                return self.off(f"Mal kosong lebih dari {int(self.empty_after)} detik, layar dimatikan untuk menghemat energi.")
+            if self.last_dec:  # masa tunggu: iklan yang sedang tayang dibiarkan selesai, belum dimatikan
+                return {sid: {**d, "why": f"Tidak ada audiens, layar mati dalam {int(self.empty_after - empty_for) + 1} dtk"} for sid, d in self.last_dec[0].items()}, self.last_dec[1]
             return self.general("Tidak ada audiens terdeteksi, layar menayangkan konten umum.")
+        self.empty_since = None
         if m["conf"] < 0.5:
+            now = time.time()
+            if self.low_since is None:
+                self.low_since = now
+            if self.last_dec and now - self.low_since < HOLD_LOW:   # gangguan sesaat (orang lewat): pertahankan konteks sebelumnya
+                return self.last_dec
             return self.general(f"Deteksi tidak stabil (keyakinan {f2(m['conf'])}), layar menayangkan konten umum.")
+        self.low_since = None
         e = self.smooth(m)
-        aud = self.describe(e["n"], e["c"], e["g"])
+        aud = self.describe(e["n"], e["c"], e["g"], e["grp"], e["pair"], e["fam"])
         tot = sum(e["c"].values()) or 1.0
         share = {g: e["c"][g] / tot for g in config.AGE}
         sc = {x["id"]: self.score(x, share, e["n"], aud) for x in self.ads}
         catalog = {k: round(v[0], 2) for k, v in sc.items()}
         by_cat = []
-        for cname in self.cats:
+        for cname in [c_ for c_ in self.cats if c_ != "Umum"]:
             ads = sorted([x for x in self.ads if x["cat"] == cname], key=lambda x: -sc[x["id"]][0])
-            by_cat.append((cname, ads, sc[ads[0]["id"]][0]))
+            top = sc[ads[0]["id"]]
+            by_cat.append((cname, ads, top[0] if top[2] >= EVIDENCE_MIN else -1.0))   # tanpa bukti spesifik: tidak boleh menang
+        # rotasi umum: semua brand bergantian, satu per jenis secara bergiliran
+        umum = [x for x in self.ads if x["cat"] == "Umum"] or list(self.ads)
+        by_cat.append(("Umum", umum, UMUM_SCORE))
+        # Konteks DOMINAN: skor tiap jenis dirata-ratakan selama WINDOW detik terakhir. Orang yang lewat sebentar (wajah tidak
+        # terlihat) atau satu dua detik bacaan buruk hanya menggeser rata-rata sedikit, tidak membalik keputusan.
+        self.hist.append({c_: max(sc_, 0.0) for c_, _, sc_ in by_cat})
+        by_cat = [(c_, ads_, sum(h.get(c_, 0.0) for h in self.hist) / len(self.hist)) for c_, ads_, _ in by_cat]
         best = max(by_cat, key=lambda x: x[2])  # seri: jenis yang lebih dulu di daftar
         if self.cur_cat:
             cur = next((x for x in by_cat if x[0] == self.cur_cat), None)
             if cur and cur[2] >= best[2] - 0.08:
                 best = cur
+        if self.cur_cat and best[0] != self.cur_cat:
+            # satu salah baca (mis. satu orang dewasa terbaca anak) tidak boleh langsung mengganti iklan
+            self.cand_n = self.cand_n + 1 if self.cand == best[0] else 1
+            self.cand = best[0]
+            if self.cand_n < DWELL:
+                best = next(x for x in by_cat if x[0] == self.cur_cat)
+        else:
+            self.cand, self.cand_n = None, 0
         self.cur_cat = best[0]
-        first, second = best[1][0], best[1][1]
-        sids = list(self.screens)
-        prev = [self.cmd.get(s) for s in sids]
-        if len(sids) == 2 and all(p and p["mode"] == "audience" and p["cat"] == best[0] for p in prev) and abs(sc[first["id"]][0] - sc[second["id"]][0]) < 0.08:
-            first, second = self.ad[prev[0]["ad"]["id"]], self.ad[prev[1]["ad"]["id"]]
+        # keputusan = jenis terbaik dengan dua brand teratasnya (layar kedua mendapat urutan terbalik, jadi brand selalu beda)
+        if best[0] == "Umum" and self.a.mixed == "idle":
+            # Audiens campuran: tidak jelas iklan ini untuk siapa, jadi tayangkan iklan umum (promosi mal), bukan iklan bertarget
+            out = self.umum_dec(f"{aud['label']} · tidak ada sinyal audiens yang jelas, menayangkan iklan umum")
+            self.last_dec = (out, catalog)
+            return out, catalog
+        if best[0] == "Umum":
+            shares = ", ".join(f"{round(share[g] * 100)}% {config.AGE_LABEL[g]}" for g in sorted(config.AGE, key=lambda g: -share[g]) if share[g] >= 0.05)
+            ids0 = [x["id"] for x in best[1]]
+            if self.umum_off is None:
+                self.umum_off = random.randrange(len(ids0))
+            ids0 = ids0[self.umum_off:] + ids0[:self.umum_off]
+            out = {}
+            for k, sid in enumerate(self.screens):
+                ids = ids0 if k % 2 == 0 else ids0[len(ids0) // 2:] + ids0[:len(ids0) // 2]   # layar kedua mulai dari tengah daftar: brand beda
+                out[sid] = {"mode": "umum", "ad": ids[0], "cat": "Umum", "top": "", "queue": ids,
+                            "why": f"{aud['label']} · tidak ada sinyal audiens yang spesifik, semua brand diputar bergantian"}
+            self.last_dec = (out, catalog)
+            return out, catalog
+        self.umum_off = None
+        picked = [best]
+        pairs = []
+        for cname, ads, top in picked:
+            p1, p2 = ads[0], ads[1]
+            old = self.pair.get(cname)
+            if old and {old[0], old[1]} == {p1["id"], p2["id"]} and abs(sc[p1["id"]][0] - sc[p2["id"]][0]) < 0.08:
+                p1, p2 = self.ad[old[0]], self.ad[old[1]]
+            self.pair[cname] = (p1["id"], p2["id"])
+            pairs.append((p1["id"], p2["id"]))
         shares = ", ".join(f"{round(share[g] * 100)}% {config.AGE_LABEL[g]}" for g in sorted(config.AGE, key=lambda g: -share[g]) if share[g] >= 0.05)
-        ctx = f" (audiens: {aud['label'].lower()}; {shares})"
         out = {}
-        for sid, ad in zip(sids, [first, second]):
-            other = second if ad is first else first
-            fmt = self.screens[sid]
-            out[sid] = {"mode": "audience", "ad": ad["id"], "cat": best[0], "top": sc[ad["id"]][1],
-                        "why": f"Jenis {best[0]} paling cocok{ctx}. Layar ini menayangkan {ad['name']} (video {'tegak' if fmt == 'portrait' else 'lebar'}), layar lain menayangkan brand berbeda: {other['name']}."}
+        for k, sid in enumerate(self.screens):
+            ids = [x for pr in pairs for x in (pr if k % 2 == 0 else pr[::-1])]  # layar kedua memutar urutan tiap pasangan: jenis sama, brand beda
+            out[sid] = {"mode": "audience", "ad": ids[0], "cat": best[0], "top": sc[ids[0]][1], "queue": ids,
+                        "why": f"{aud['label']} · {shares}"}
+        self.last_dec = (out, catalog)
         return out, catalog
 
-    def command_for(self, sid, d):
+    def item(self, ad_id, fmt):
+        ad = self.ad[ad_id]
+        v = ad["media"]["p"] if fmt == "portrait" and ad["media"].get("p") else {"yt": ad["media"]["yt"], "ar": ad["media"]["ar"]}
+        kind = "portrait" if fmt == "portrait" and ad["media"].get("p") else "wide"
+        return {"ad": {"id": ad["id"], "name": ad["name"], "brand": ad["brand"], "cat": ad["cat"], "color": ad["color"]}, "video": {"yt": v["yt"], "ar": v["ar"], "src": f"/ads/{ad['id']}-{kind}.mp4"}}
+
+    def command_for(self, sid, d, q):
         fmt = self.screens[sid]
-        cmd = {"screen": sid, "format": fmt, "ts": int(time.time() * 1000), "mode": d["mode"], "cat": d["cat"], "why": d["why"], "ad": None, "video": None}
-        if d["ad"]:
-            ad = self.ad[d["ad"]]
-            v = ad["media"]["p"] if fmt == "portrait" and ad["media"].get("p") else {"yt": ad["media"]["yt"], "ar": ad["media"]["ar"]}
-            cmd["ad"] = {"id": ad["id"], "name": ad["name"], "brand": ad["brand"], "cat": ad["cat"], "color": ad["color"]}
-            cmd["video"] = {"yt": v["yt"], "ar": v["ar"]}
+        cmd = {"screen": sid, "format": fmt, "ts": int(time.time() * 1000), "mode": d["mode"], "cat": d["cat"], "why": d["why"],
+               "ad": None, "video": None, "queue": [], "rotate": d["mode"] == "umum", "immediate": self.immediate}
+        if q:
+            cmd["queue"] = [self.item(i, fmt) for i in q["ids"]]
+            cmd["ad"], cmd["video"] = cmd["queue"][0]["ad"], cmd["queue"][0]["video"]
         return cmd
 
     # ---- putaran utama ----
@@ -191,7 +364,7 @@ class Aggregator:
         with self.lock:
             m = self.merged()
             decisions, catalog = self.decide(m)
-            aud = self.describe(self.ema["n"], self.ema["c"], self.ema["g"]) if self.ema and m["fresh"] else self.describe(m["n"], m["counts"], m["gen"])
+            aud = self.describe(self.ema["n"], self.ema["c"], self.ema["g"], self.ema["grp"], self.ema["pair"], self.ema["fam"]) if self.ema and m["fresh"] else self.describe(m["n"], m["counts"], m["gen"], m["grp"], m["pair"], m["fam"])
             now = time.time()
             nodes = []
             for k, v in sorted(self.nodes.items()):
@@ -203,18 +376,27 @@ class Aggregator:
                 if cid not in cams_seen:
                     nodes.append({"id": cid, "state": "waiting", "n": 0, "age_ms": 0, "fps": 0, "infer_ms": 0, "lwt": self.status.get(cid, "?")})
             lat = round(statistics.median(self.lat)) if self.lat else None
+        now_ms = int(time.time() * 1000)
+        t_now = time.time()
+        dt = 0.0 if self.last_tick is None else min(t_now - self.last_tick, 5.0)
+        self.last_tick = t_now
         for sid, d in decisions.items():
-            key = (d["mode"], d["ad"])
+            if d["mode"] == "off":
+                self.off_s[sid] = self.off_s.get(sid, 0.0) + dt   # layar mati: hitung detik hemat energi
+        for sid, d in decisions.items():
+            q = {"ids": d["queue"]} if d["mode"] in ("audience", "umum") else None
+            key = (d["mode"], tuple(q["ids"]) if q else (), self.immediate)
             old = self.cmd.get(sid)
-            if old is None or (old["mode"], old["ad"] and old["ad"]["id"]) != key or time.time() * 1000 - old["ts"] > 10000:
-                cmd = self.command_for(sid, d)
-                self.cmd[sid] = {**cmd, "ad": {"id": cmd["ad"]["id"]} if cmd["ad"] else None}
-                self.cmd[sid]["mode"] = d["mode"]
-                self.cmd[sid]["cat"] = d["cat"]
+            if old is None or old["key"] != key or now_ms - old["ts"] > 10000:
+                cmd = self.command_for(sid, d, q)
+                self.cmd[sid] = {"key": key, "ts": cmd["ts"]}
                 self.bus.publish(config.T_SCREEN_CMD.format(id=sid), cmd, qos=1, retain=True)
-        state = {"ts": int(time.time() * 1000), "state": "none" if not m["total"] else ("edge" if m["fresh"] else "lost"), "n": m["n"], "counts": m["counts"], "gen": m["gen"], "conf": round(m["conf"], 2),
+        state = {"ts": int(time.time() * 1000), "state": "none" if not m["total"] else ("edge" if m["fresh"] else "lost"), "n": m["n"], "counts": m["counts"], "gen": m["gen"], "grp": m["grp"], "cage": m["cage"], "pair": m["pair"], "conf": round(m["conf"], 2),
                  "aud": aud, "cat": self.cur_cat, "nodes": nodes, "latency_ms": lat, "catalog": catalog,
-                 "screens": {sid: {"mode": d["mode"], "ad": d["ad"], "cat": d["cat"], "why": d["why"], "top": d["top"]} for sid, d in decisions.items()}}
+                                  "settings": {"immediate": self.immediate},
+                 "energy": {"off_s": {k: round(v, 1) for k, v in self.off_s.items()}, "watts": SCREEN_WATTS,
+                            "saved_wh": round(sum(v / 3600.0 * SCREEN_WATTS.get(k, 200.0) for k, v in self.off_s.items()), 3)},
+                 "screens": {sid: {"mode": d["mode"], "ad": d["ad"], "cat": d["cat"], "why": d["why"], "top": d["top"], "queue": d["queue"], "playing": self.playing.get(sid)} for sid, d in decisions.items()}}
         self.bus.publish(config.T_AGG_STATE, state, qos=0, retain=True)
         self.hub.publish(state)
 
@@ -222,11 +404,26 @@ class Aggregator:
         a = self.a
         app = App()
         app.statics["/"] = os.path.join(config.WEB_DIR, "monitor.html")
+        app.statics["/mqtt_panel.js"] = os.path.join(config.WEB_DIR, "mqtt_panel.js")
+        app.hubs["/mqtt"] = self.feed_hub
+        app.jsons["/mqtt/recent"] = lambda: list(self.feed)
+        app.statics["/compact"] = os.path.join(config.WEB_DIR, "monitor_compact.html")   # tampilan satu layar tanpa scroll
         app.hubs["/events"] = self.hub
+        def setting(q):
+            if "immediate" in q:
+                with self.lock:
+                    self.immediate = q["immediate"] in ("1", "true", "on")
+                print(f"[aggregator] pengaturan: ganti iklan {'langsung' if self.immediate else 'setelah iklan selesai'}", flush=True)
+            return {"immediate": self.immediate}
+
+        app.calls["/setting"] = setting
         app.jsons["/config"] = lambda: {"cams": self.cam_ports, "screens": {s: {"port": self.screen_ports.get(s), "format": f} for s, f in self.screens.items()}, "catalog": {"cats": self.cats, "ads": self.ads}}
         app.serve(a.port)
         self.bus.subscribe("smartsign/camera/+/vector", self.on_vector, qos=1)
         self.bus.subscribe("smartsign/camera/+/status", self.on_status, qos=1)
+        self.bus.subscribe("smartsign/screen/+/playing", self.on_playing, qos=1)
+        self.bus.raw_hook = self.on_raw
+        self.bus.subscribe("smartsign/#", lambda t, m: None, qos=1)   # semua topik, hanya untuk visualisasi (QoS 1 supaya QoS yang tampil = QoS saat diterbitkan)
         self.bus.start()
         print(f"[aggregator] halaman pemantau http://127.0.0.1:{a.port}/ | layar: {self.screens}", flush=True)
         try:
@@ -246,6 +443,8 @@ def main():
     p.add_argument("--cams", default="cam-a=8811,cam-b=8812", help="id=port pratinjau, untuk halaman pemantau")
     p.add_argument("--screen-ports", default="standee=8821,wide=8822", help="id=port layar, untuk halaman pemantau")
     p.add_argument("--tick", type=float, default=1.0)
+    p.add_argument("--mixed", choices=["idle", "rotate"], default="idle", help="audiens campuran: idle = konten umum tanpa iklan; rotate = semua brand bergantian")
+    p.add_argument("--empty-after", type=float, default=6.0, help="detik mal kosong sebelum layar dimatikan")
     p.add_argument("--mqtt-host", default=config.MQTT_HOST)
     p.add_argument("--mqtt-port", type=int, default=config.MQTT_PORT)
     Aggregator(p.parse_args()).run()

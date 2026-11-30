@@ -1,11 +1,10 @@
 {
  "cats": [
+  "Anak",
   "Perhiasan",
-  "Fashion",
-  "Kecantikan",
+  "Pasangan",
   "Olahraga",
-  "Hiburan",
-  "Anak"
+  "Umum"
  ],
  "ages": [
   "c",
@@ -14,6 +13,49 @@
   "s"
  ],
  "ads": [
+  {
+   "id": "kidzooona",
+   "cat": "Anak",
+   "brand": "Kidzooona",
+   "name": "Kidzooona",
+   "color": "#c2410c",
+   "ages": [
+    "c"
+   ],
+   "prio": "r",
+   "group": true,
+   "family": true,
+   "media": {
+    "yt": "DQJMl1K4pvE",
+    "ar": 1.7777777777777777,
+    "p": {
+     "yt": "cDVUXuT0tpg",
+     "ar": 0.5625
+    }
+   }
+  },
+  {
+   "id": "kidzania",
+   "cat": "Anak",
+   "brand": "KidZania Jakarta",
+   "name": "KidZania Jakarta",
+   "color": "#d6336c",
+   "ages": [
+    "c",
+    "t"
+   ],
+   "prio": "r",
+   "group": true,
+   "family": true,
+   "media": {
+    "yt": "zhTaHB4yEmE",
+    "ar": 1.7777777777777777,
+    "p": {
+     "yt": "lLmdRcMpytM",
+     "ar": 0.5625
+    }
+   }
+  },
   {
    "id": "pandora",
    "cat": "Perhiasan",
@@ -57,209 +99,156 @@
    }
   },
   {
-   "id": "uniqlo",
-   "cat": "Fashion",
-   "brand": "Uniqlo",
-   "name": "Uniqlo",
-   "color": "#b3202a",
+   "id": "tiket",
+   "cat": "Pasangan",
+   "brand": "Tiket.com",
+   "name": "Tiket.com",
+   "color": "#0064d2",
    "ages": [
-    "t",
     "a"
    ],
    "prio": "r",
+   "couple": true,
+   "couple_age": [
+    "y",
+    "m"
+   ],
    "media": {
-    "yt": "J-lbBDiTcA0",
+    "yt": "ZkADlVE6ey8",
     "ar": 1.7777777777777777,
     "p": {
-     "yt": "ELbXtyyBDqc",
+     "yt": "cjZp94zGFwQ",
      "ar": 0.5625
     }
    }
   },
   {
-   "id": "charleskeith",
-   "cat": "Fashion",
-   "brand": "Charles & Keith",
-   "name": "Charles & Keith",
-   "color": "#111827",
-   "ages": [
-    "t",
-    "a"
-   ],
+   "id": "plaza",
+   "cat": "Umum",
+   "brand": "Plaza Indonesia",
+   "name": "Plaza Indonesia",
+   "color": "#7a5c3e",
+   "ages": [],
    "prio": "r",
-   "gender": "f",
    "media": {
-    "yt": "b5O5EmbAlr4",
+    "yt": "CNcl_oBtn4c",
     "ar": 1.7777777777777777,
     "p": {
-     "yt": "agqI1Q33IUw",
+     "yt": "WPIUYOw1Dlg",
      "ar": 0.5625
     }
    }
   },
   {
-   "id": "wardah",
-   "cat": "Kecantikan",
-   "brand": "Wardah",
-   "name": "Wardah",
-   "color": "#0f766e",
+   "id": "silverqueen",
+   "cat": "Pasangan",
+   "brand": "SilverQueen",
+   "name": "SilverQueen",
+   "color": "#7a1f3d",
    "ages": [
-    "t",
     "a"
    ],
    "prio": "r",
-   "gender": "f",
+   "couple": true,
+   "couple_age": [
+    "y",
+    "m"
+   ],
    "media": {
-    "yt": "6rxVLvzb4tw",
+    "yt": "vF32qIXI8Ko",
     "ar": 1.7777777777777777,
     "p": {
-     "yt": "5h-PN2Iagpo",
+     "yt": "1aakWManE8Q",
      "ar": 0.5625
     }
    }
   },
   {
-   "id": "maybelline",
-   "cat": "Kecantikan",
-   "brand": "Maybelline",
-   "name": "Maybelline",
-   "color": "#be185d",
+   "id": "garuda",
+   "cat": "Pasangan",
+   "brand": "Garuda Indonesia (Umrah)",
+   "name": "Garuda Indonesia · Umrah",
+   "color": "#0b5ea8",
    "ages": [
-    "t",
     "a"
    ],
    "prio": "r",
-   "gender": "f",
+   "couple": true,
+   "couple_age": [
+    "o"
+   ],
    "media": {
-    "yt": "BlxpHFOzNgY",
+    "yt": "cvqA2tBlDpA",
     "ar": 1.7777777777777777,
     "p": {
-     "yt": "hXrd3MGwTx4",
+     "yt": "9I-MvLZgnDs",
      "ar": 0.5625
     }
    }
   },
   {
-   "id": "nike",
+   "id": "patuna",
+   "cat": "Pasangan",
+   "brand": "Patuna Travel (Umrah)",
+   "name": "Patuna Travel · Umrah",
+   "color": "#0f6b4f",
+   "ages": [
+    "a"
+   ],
+   "prio": "r",
+   "couple": true,
+   "couple_age": [
+    "o"
+   ],
+   "media": {
+    "yt": "wb3AqHp7zqI",
+    "ar": 1.7777777777777777,
+    "p": {
+     "yt": "pWYlELBNgKs",
+     "ar": 0.5625
+    }
+   }
+  },
+  {
+   "id": "underarmour",
    "cat": "Olahraga",
-   "brand": "Nike",
-   "name": "Nike",
-   "color": "#111111",
+   "brand": "Under Armour",
+   "name": "Under Armour",
+   "color": "#1d1d1b",
    "ages": [
     "t",
     "a"
    ],
    "prio": "r",
+   "gender": "m",
+   "group": true,
    "media": {
-    "yt": "vyjhrYmboO8",
+    "yt": "30e3G0ODuaY",
     "ar": 1.7777777777777777,
     "p": {
-     "yt": "X04iAN_QhOY",
+     "yt": "AsBENqXIK7o",
      "ar": 0.5625
     }
    }
   },
   {
-   "id": "salomon",
+   "id": "puma",
    "cat": "Olahraga",
-   "brand": "Salomon",
-   "name": "Salomon",
-   "color": "#3f6212",
+   "brand": "PUMA",
+   "name": "PUMA",
+   "color": "#0b0b0b",
    "ages": [
     "t",
     "a"
    ],
    "prio": "r",
-   "media": {
-    "yt": "lJbK91B0IpA",
-    "ar": 1.7777777777777777,
-    "p": {
-     "yt": "171t5r_PS4A",
-     "ar": 0.5625
-    }
-   }
-  },
-  {
-   "id": "cinema",
-   "cat": "Hiburan",
-   "brand": "Cinema XXI",
-   "name": "Cinema XXI",
-   "color": "#1e3a8a",
-   "ages": [
-    "t",
-    "a"
-   ],
-   "prio": "r",
+   "gender": "m",
    "group": true,
    "media": {
-    "yt": "v2D_dDeCVNg",
+    "yt": "OmQGUQNQkwk",
     "ar": 1.7777777777777777,
     "p": {
-     "yt": "bjHn0hdddzQ",
-     "ar": 0.8
-    }
-   }
-  },
-  {
-   "id": "netflix",
-   "cat": "Hiburan",
-   "brand": "Netflix Indonesia",
-   "name": "Netflix Indonesia",
-   "color": "#7f1d1d",
-   "ages": [
-    "t",
-    "a"
-   ],
-   "prio": "r",
-   "group": true,
-   "media": {
-    "yt": "xHbvT2-nHhU",
-    "ar": 1.7777777777777777,
-    "p": {
-     "yt": "iPbvmBlA6bk",
-     "ar": 0.8
-    }
-   }
-  },
-  {
-   "id": "kidzooona",
-   "cat": "Anak",
-   "brand": "Kidzooona",
-   "name": "Kidzooona",
-   "color": "#c2410c",
-   "ages": [
-    "c"
-   ],
-   "prio": "r",
-   "group": true,
-   "family": true,
-   "media": {
-    "yt": "DQJMl1K4pvE",
-    "ar": 1.7777777777777777,
-    "p": {
-     "yt": "cDVUXuT0tpg",
-     "ar": 0.5625
-    }
-   }
-  },
-  {
-   "id": "lego",
-   "cat": "Anak",
-   "brand": "LEGO",
-   "name": "LEGO",
-   "color": "#b45309",
-   "ages": [
-    "c",
-    "t"
-   ],
-   "prio": "r",
-   "group": true,
-   "family": true,
-   "media": {
-    "yt": "7oFofeiBVPo",
-    "ar": 1.7777777777777777,
-    "p": {
-     "yt": "qyAtDBzFBdg",
+     "yt": "SgABKphO1CA",
      "ar": 0.5625
     }
    }

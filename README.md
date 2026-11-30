@@ -1,0 +1,175 @@
+# SmartSign AIoT
+
+Layar iklan digital (digital signage) di mal yang **menyesuaikan iklan dengan orang yang sedang lewat**, dan **mati sendiri saat lorong kosong**. Kamera CCTV berperan sebagai sensor IoT, model AI berjalan di setiap kamera, dan yang dikirim ke pusat hanya **ringkasan angka** lewat MQTT, bukan video atau wajah. Proyek ini dibuat untuk BINUS Robotics Cup 2026 (AIoT Innovation Competition) oleh tim Edge of Earth.
+
+| Skenario pasangan | Mal kosong (Eco mode) |
+|---|---|
+| ![Dashboard saat audiens pasangan](assets/dashboard-pasangan.jpg) | ![Dashboard saat mal kosong, kedua layar mati](assets/dashboard-eco-mode.jpg) |
+
+Tangkapan layar di atas adalah halaman `/compact` dari dashboard. Kiri atas: kartu kamera dengan kotak deteksi. Kanan atas: keputusan agregator. Bawah: dua layar (standee portrait dan layar lebar landscape).
+
+## Cara kerja
+
+![Arsitektur SmartSign AIoT](assets/arsitektur.png)
+
+1. **Node kamera** (satu per CCTV) membaca video, lalu di perangkat itu sendiri:
+   - YOLOv8n mendeteksi orang dan pelacak IoU mengikutinya antar-bingkai,
+   - FairFace (Vision Transformer) menaksir kelompok usia dari wajah, SCRFD dan InsightFace `genderage` menaksir gender,
+   - orang yang berdekatan dan sedalam sama dianggap berjalan bersama (pasangan, keluarga, rombongan).
+2. Setiap 2 detik node kamera mengirim **satu vektor agregat** (jumlah orang per usia, gender, kelompok, keyakinan; sekitar 270 byte) lewat MQTT. **Gambar tidak pernah dikirim.**
+3. **Agregator** (server) menggabungkan vektor semua kamera, menghaluskannya, memberi skor pada katalog iklan dengan komponen yang bisa dijelaskan, lalu mengirim perintah ke tiap layar lewat MQTT.
+4. **Layar** (standee portrait dan layar lebar landscape) memutar video iklan sesuai perintah. Layar mati (Eco mode) bila mal kosong lebih dari 6 detik.
+5. **Dashboard** web menampilkan keputusan, alasan, energi yang dihemat, dan lalu lintas MQTT.
+
+Aturan keputusan:
+- Jenis iklan (anak, pasangan, perhiasan, olahraga, dan seterusnya) hanya **ditargetkan bila ada bukti spesifik** tentang audiens (keluarga, anak, pasangan, rombongan perempuan). Kecocokan usia saja bukan bukti.
+- Tanpa bukti, deteksi tidak stabil, atau kamera hilang: layar menayangkan **iklan umum**.
+- Jenis baru harus unggul 2 detik berturut-turut sebelum menggantikan yang tayang, supaya layar tidak berganti-ganti.
+- Energi yang dihemat dihitung dari **asumsi** daya layar (standee 150 W, layar lebar 350 W), bukan hasil ukur.
+
+### Topik MQTT
+
+| Topik | Arah | Keterangan |
+|---|---|---|
+| `smartsign/camera/{id}/vector` | kamera ke agregator | vektor agregat, QoS 1 |
+| `smartsign/camera/{id}/status` | kamera ke semua | online atau offline (retained, LWT) |
+| `smartsign/screen/{id}/command` | agregator ke layar | mode, antrean iklan, alasan (QoS 1, retained) |
+| `smartsign/screen/{id}/playing` | layar ke agregator | iklan yang sedang tayang |
+| `smartsign/screen/{id}/status` | layar ke semua | online atau offline (retained, LWT) |
+| `smartsign/aggregator/state` | agregator ke dashboard | keadaan penuh |
+
+## Struktur repositori
+
+```
+run_demo.py            peluncur demo: broker, agregator, kamera, 2 layar sebagai proses terpisah
+benchmark.py           uji skenario: klip uji vs jenis iklan yang diharapkan
+smartsign/
+  camera_node.py       node kamera (deteksi, usia, gender, pengelompokan, kirim vektor)
+  aggregator.py        agregator (penggabungan, skor, keputusan, Eco mode, energi)
+  screen_node.py       node layar
+  broker.py            broker MQTT demo (amqtt)
+  fetch_models.py      unduh model ONNX
+  fetch_ads.py         unduh video iklan untuk layar (opsional)
+  catalog.json         katalog iklan dan jenisnya
+  web/                 dashboard (monitor.html, monitor_compact.html) dan halaman layar
+assets/                gambar untuk README
+```
+
+## Menjalankan dari komputer kosong
+
+Diuji di macOS dengan Python 3.12. Berlaku juga di Linux dan Windows. Disarankan Python 3.10 atau lebih baru.
+
+### 1. Pasang prasyarat
+
+- **Git** dan **Python 3.10+** (python.org atau `brew install python`, `apt install python3 python3-venv`).
+- Ruang disk sekitar 1 GB (pustaka Python dan model) dan koneksi internet untuk unduhan pertama.
+
+### 2. Ambil kode dan pasang pustaka
+
+macOS dan Linux:
+
+```bash
+git clone <url-repositori-ini> smartsign
+cd smartsign
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Windows (PowerShell):
+
+```powershell
+git clone <url-repositori-ini> smartsign
+cd smartsign
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+Pemasangan pertama bisa memakan beberapa menit.
+
+### 3. Unduh model AI (sekali saja, sekitar 350 MB)
+
+```bash
+python -m smartsign.fetch_models
+```
+
+Skrip ini mengunduh ke folder `models/`: YOLOv8n (deteksi orang), FairFace ViT (usia dari wajah, sekitar 343 MB), serta detektor wajah dan `genderage` dari paket InsightFace `buffalo_s`.
+
+### 4. Jalankan demo
+
+Pilih satu sumber kamera:
+
+```bash
+# a) Klip contoh: diunduh otomatis sekali ke folder samples/
+python run_demo.py --cam-a lorong-mal-dewasa-muda
+
+# b) Tanpa video apa pun: kamera "kosong", untuk melihat Eco mode (layar mati)
+python run_demo.py --cam-a kosong
+
+# c) Webcam laptop (nomor 0), atau berkas video milik sendiri
+python run_demo.py --cam-a 0
+python run_demo.py --cam-a /jalur/ke/video-saya.mp4
+```
+
+Buka di browser:
+
+| Halaman | Alamat |
+|---|---|
+| Dashboard | http://127.0.0.1:8800/ |
+| Dashboard satu layar tanpa scroll | http://127.0.0.1:8800/compact |
+| Layar standee (portrait) | http://127.0.0.1:8821/ |
+| Layar lebar (landscape) | http://127.0.0.1:8822/ |
+
+Tekan `Ctrl+C` di terminal untuk menghentikan semua proses. Tambahkan `--two-cams` untuk menjalankan dua kamera sekaligus (kamera B dengan `--cam-b`).
+
+Di dashboard, kartu kamera punya menu untuk mengganti klip. Klip yang ada di folder `samples/` otomatis muncul di daftar itu.
+
+### 5. (Opsional) Video iklan di layar
+
+Tanpa langkah ini sistem tetap berjalan: dashboard dan keputusan agregator tetap benar, tetapi layar tidak punya video untuk diputar. Video iklan tidak ikut di repositori karena milik masing-masing merek. Untuk mengunduhnya dari YouTube (ID-nya ada di `smartsign/catalog.json`):
+
+```bash
+pip install yt-dlp
+python -m smartsign.fetch_ads
+```
+
+Berkas disimpan di `ads/` dengan nama `{id}-wide.mp4` dan `{id}-portrait.mp4`. Anda juga bisa menaruh video sendiri dengan nama yang sama, dan memakai video milik sendiri untuk iklan.
+
+### Menjalankan perangkat secara terpisah (komputer berbeda)
+
+`run_demo.py` hanya memudahkan menjalankan semuanya di satu laptop. Tiap perangkat adalah proses sendiri dan bisa dijalankan di terminal atau komputer berbeda, selama menuju broker MQTT yang sama (`--mqtt-host`):
+
+```bash
+python -m smartsign.broker                                   # broker MQTT demo (port 1883)
+python -m smartsign.aggregator --cams cam-a=8811
+python -m smartsign.screen_node --id standee --format portrait --port 8821
+python -m smartsign.screen_node --id wide --format landscape --port 8822
+python -m smartsign.camera_node --id cam-a --source 0 --port 8811
+```
+
+Untuk produksi, broker demo dapat diganti Mosquitto atau EMQX.
+
+### Benchmark skenario
+
+`benchmark.py` memproses klip dengan kode kamera dan agregator yang sama dengan demo (tanpa MQTT), lalu menghitung berapa persen keputusan agregator sama dengan jenis iklan yang diharapkan. Klip uji tidak ikut di repositori; taruh klip di `samples/` dengan nama seperti yang tercantum di `benchmark.py`, lalu:
+
+```bash
+python benchmark.py                 # semua skenario
+python benchmark.py pasangan-belanja-natal
+```
+
+## Keterbatasan
+
+- Ini **prototipe** yang diuji pada klip video stok, bukan instalasi mal sungguhan. Sebagian klip bukan sudut CCTV asli.
+- Hasil uji awal masih kecil (klip pendek, label dibuat tim sendiri), jadi **bukan klaim akurasi**.
+- Usia dan gender dibaca dari wajah, sehingga butuh wajah yang terlihat dan cukup besar. Orang yang membelakangi kamera tidak bisa dinilai.
+- Model usia FairFace dilaporkan akurasinya sekitar 59% pada sembilan kelas usia; pemisahan anak dari dewasa jauh lebih baik, tetapi belum diukur luas pada data CCTV.
+- Penghematan energi dihitung dari asumsi daya layar, bukan hasil ukur.
+- Taksiran usia dan gender dari wajah dapat tergolong pemrosesan data biometrik menurut UU PDP No. 27 Tahun 2022. Sebelum dipakai di tempat sungguhan, perlu penilaian dampak pelindungan data dan telaah hukum.
+
+## Lisensi dan atribusi
+
+- **Model**: YOLOv8n dari Ultralytics berlisensi **AGPL-3.0**. Paket InsightFace `buffalo_s` setahu kami hanya untuk riset non-komersial. Model usia FairFace ViT (`dima806/fairface_age_image_detection`) berlisensi Apache-2.0. Periksa ketentuan masing-masing sebelum penggunaan komersial.
+- **Klip contoh** dari situs video stok memiliki lisensi masing-masing (mis. Mixkit, Pexels) dan tidak disertakan di repositori.
+- **Iklan** yang ditampilkan di layar adalah milik masing-masing merek dan hanya dipakai untuk demonstrasi non-komersial.

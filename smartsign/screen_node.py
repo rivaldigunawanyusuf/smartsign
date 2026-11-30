@@ -39,7 +39,15 @@ def main():
 
     app = App()
     app.statics["/"] = os.path.join(config.WEB_DIR, "screen.html")
+    app.dirs["/ads/"] = config.ADS_DIR
     app.hubs["/events"] = hub
+    def playing(q):
+        state["playing"] = q.get("ad")
+        bus.publish(config.T_SCREEN_PLAYING.format(id=a.id), {"ad": q.get("ad"), "ts": int(time.time() * 1000)}, qos=1, retain=True)
+        print(f"[{a.id}] sedang tayang: {q.get('ad')}", flush=True)
+        return {"ok": True}
+
+    app.calls["/playing"] = playing
     app.jsons["/state"] = lambda: {**state, "connected": bus.connected.is_set()}
     app.serve(a.port)
     hub.publish({"id": a.id, "format": a.format, "command": None, "latency_ms": 0})

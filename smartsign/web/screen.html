@@ -12,8 +12,7 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
   #stage { position: fixed; inset: 0; overflow: hidden; }
-  #poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  #stage iframe { position: absolute; left: 50%; top: 50%; border: 0; transform: translate(-50%, -50%); pointer-events: none; opacity: 0; }
+  #stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
   #idle { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: #fff; background: linear-gradient(160deg, #0a6c8b, #0b3a4a); }
   #idle b { font-size: clamp(14px, 6vmin, 56px); letter-spacing: 0.02em; }
   #idle span { display: block; margin-top: 0.4em; font-size: clamp(10px, 2.6vmin, 22px); opacity: 0.85; }
@@ -24,6 +23,7 @@
   #conn { position: absolute; right: 8px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; }
   #conn.ok { background: #22c55e; }
   body.embed #conn { display: none; }
+  body.off #conn { opacity: 0; }
 </style>
 </head>
 <body>
@@ -34,58 +34,57 @@
 (function () {
   var qs = new URLSearchParams(location.search);
   if (qs.get('embed')) document.body.classList.add('embed');
-  var stage = document.getElementById('stage'), cap = document.getElementById('cap'), conn = document.getElementById('conn'), key = null, vid = null;
-  var player = null, watch = null, apiReady = false, pending = null;
-  // IFrame API: video diputar ulang oleh kita sendiri sebelum akhir klip, sehingga layar akhir / judul / tombol ulang YouTube tidak pernah muncul.
-  var tag = document.createElement('script'); tag.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(tag);
-  window.onYouTubeIframeAPIReady = function () { apiReady = true; if (pending) { pending(); pending = null; } };
-  function stopPlayer() { if (watch) { clearInterval(watch); watch = null; } if (player && player.destroy) { try { player.destroy(); } catch (e) {} } player = null; }
-  function play(c) {
-    var f = function () {
-      var el = stage.querySelector('#yt'); if (!el) return;
-      var p = new YT.Player('yt', {
-        host: 'https://www.youtube-nocookie.com', videoId: c.video.yt,
-        playerVars: { autoplay: 1, mute: 1, controls: 0, playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, disablekb: 1, fs: 0, cc_load_policy: 0, origin: location.origin },
-        events: {
-          onReady: function (e) { e.target.mute(); e.target.playVideo(); fit(); },
-          onStateChange: function (e) {
-            var f2 = stage.querySelector('iframe'); if (!f2) return;
-            if (e.data === 1) f2.style.opacity = 1;                                   // tampil hanya saat benar-benar memutar
-            else if (e.data === 0) { e.target.seekTo(0, true); e.target.playVideo(); } // cadangan bila sampai ke akhir
-            else if (e.data !== 3) f2.style.opacity = 0;                              // selain itu, tampilkan poster saja
-          }
-        }
-      });
-      player = p;
-      watch = setInterval(function () {
-        try { var d = p.getDuration(), t = p.getCurrentTime(); if (d > 3 && d - t < 0.7) p.seekTo(0, true); } catch (e) {}
-      }, 250);
-    };
-    if (apiReady) f(); else pending = f;
+  var stage = document.getElementById('stage'), cap = document.getElementById('cap'), conn = document.getElementById('conn');
+  var cmd = null, cur = null, lastQ = '';
+
+  // Aturan antrian: iklan yang sedang tayang diselesaikan dulu. Begitu selesai, kalau keputusan terbaru berbeda tayangkan iklan baru,
+  // kalau sama putar iklan yang sama lagi. Video diputar dari berkas lokal (/ads/...), tanpa pemutar pihak ketiga.
+  function desired() { return cmd && cmd.queue && cmd.queue.length ? cmd.queue[0] : null; }
+  function vel() { return stage.querySelector('video'); }
+
+  function idle(text) {
+    cur = null; stage.style.background = '#000';
+    stage.innerHTML = '<div id="idle"><div><b>SmartSign</b><span>' + text + '</span></div></div>'; cap.hidden = true;
   }
-  function fit() {
-    if (!vid) return;
-    var far = window.innerWidth / window.innerHeight, ar = vid.ar, w, h;
-    if (far >= ar) { w = 100; h = far / ar * 100; } else { h = 100; w = ar / far * 100; }   // isi penuh bingkai, tanpa pita hitam
-    w *= 1.18; h *= 1.18;   // sedikit diperbesar agar judul, logo, dan tepi pemutar YouTube terpotong keluar layar
-    var f = stage.querySelector('iframe'); if (f) { f.style.width = w + '%'; f.style.height = h + '%'; }
-  }
-  window.addEventListener('resize', fit);
-  function show(d) {
-    var c = d.command, k = c && c.ad ? c.ad.id + '|' + c.video.yt : 'idle';
-    if (k === key) return; var changed = key !== null; key = k;
-    if (!c || !c.ad) {
-      stopPlayer(); vid = null; stage.innerHTML = '<div id="idle"><div><b>SmartSign</b><span>' + (c ? 'Konten umum' : 'Menunggu perintah dari agregator') + '</span></div></div>'; cap.hidden = true;
-    } else {
-      vid = c.video; stage.style.background = c.ad.color;
-      stopPlayer();
-      stage.innerHTML = '<img id="poster" alt="" referrerpolicy="no-referrer" src="https://img.youtube.com/vi/' + c.video.yt + '/' + (c.format === 'portrait' ? 'hqdefault' : 'mqdefault') + '.jpg"><div id="yt"></div>';
-      cap.textContent = c.ad.name + ' · ' + c.cat; cap.hidden = false; play(c);
-    }
+
+  function start(item) {
+    var changed = cur !== null && cur.ad.id !== item.ad.id; cur = item;
+    stage.style.background = item.ad.color;
+    stage.innerHTML = '<video muted autoplay playsinline preload="auto"></video>';
+    var v = vel(); v.addEventListener('ended', finished); v.src = item.video.src; v.play().catch(function () {});
+    cap.textContent = item.ad.name + ' · ' + item.ad.cat; cap.hidden = false;
+    fetch('/playing?ad=' + encodeURIComponent(item.ad.id)).catch(function () {});   // lapor ke node layar: iklan ini sedang tayang
     if (changed) { stage.classList.remove('flash'); void stage.offsetWidth; stage.classList.add('flash'); }
   }
+
+  function finished() {
+    var next = desired();
+    if (cmd && cmd.rotate && cmd.queue.length) {                           // rotasi umum: putar brand berikutnya di daftar
+      var i = cmd.queue.findIndex(function (x) { return cur && x.ad.id === cur.ad.id; });
+      start(cmd.queue[(i + 1) % cmd.queue.length]); return;
+    }
+    if (next && cur && next.ad.id !== cur.ad.id) start(next);            // keputusan berubah: iklan baru
+    else { var v = vel(); if (v) { v.currentTime = 0; v.play().catch(function () {}); } }   // tetap iklan lama
+  }
+
+  // Mode hemat energi: mal kosong -> layar benar-benar hitam, video dihentikan. (Di perangkat sungguhan: perintah daya ke layar, mis. HDMI-CEC.)
+  function off() {
+    cur = null; cmd = null; stage.style.background = '#000'; stage.innerHTML = ''; cap.hidden = true; document.body.classList.add('off');
+    fetch('/playing?ad=').catch(function () {});
+  }
+
   var es = new EventSource('/events');
-  es.onmessage = function (e) { conn.className = 'ok'; show(JSON.parse(e.data)); };
+  es.onmessage = function (e) {
+    conn.className = 'ok';
+    var c = JSON.parse(e.data).command;
+    if (c && c.mode === 'off') { off(); return; }
+    document.body.classList.remove('off');
+    var qkey = c && c.queue ? c.mode + ':' + c.queue.map(function (x) { return x.ad.id; }).join(',') : '', qchanged = qkey !== lastQ; lastQ = qkey;
+    cmd = c && c.ad ? c : (c ? cmd : null);
+    if (!c) { idle('Menunggu perintah dari agregator'); return; }
+    if (!cur) { var d = desired(); if (d) start(d); else idle('Konten umum'); }   // layar kosong: langsung tayang
+    else if (cmd && cmd.immediate && qchanged && cmd.queue && cmd.queue.length && !cmd.queue.some(function (x) { return x.ad.id === cur.ad.id; })) start(cmd.queue[0]);   // pengaturan "ganti langsung": jangan tunggu iklan selesai
+  };
   es.onerror = function () { conn.className = ''; };
 })();
 </script>

@@ -18,6 +18,7 @@ class Bus:
         self.host, self.port = host, port
         self._subs = {}
         self._handlers = []
+        self.raw_hook = None   # dipanggil untuk SETIAP pesan yang diterima (dipakai agregator untuk visualisasi lalu lintas MQTT)
         self.connected = threading.Event()
         self.c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=client_id, clean_session=True)
         self.c.will_set(status_topic, json.dumps({"state": "offline", "id": client_id, "ts": int(time.time() * 1000)}), qos=1, retain=True)
@@ -35,6 +36,11 @@ class Bus:
             client.subscribe(topic, qos)
 
     def _on_message(self, client, userdata, msg):
+        if self.raw_hook:
+            try:
+                self.raw_hook(msg)
+            except Exception:
+                pass
         for pattern, cb in list(self._handlers):
             if mqtt.topic_matches_sub(pattern, msg.topic):
                 try:

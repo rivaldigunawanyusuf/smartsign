@@ -1,9 +1,9 @@
 """Peluncur demo: menjalankan setiap perangkat sebagai PROSES TERPISAH di laptop ini.
 
-  broker MQTT, agregator, kamera A, kamera B, layar standee, layar lebar  (6 proses)
+  broker MQTT, agregator, kamera A, layar standee, layar lebar  (5 proses; --two-cams menambah kamera B)
 
 Tiap perangkat juga bisa dijalankan sendiri-sendiri di terminal berbeda atau di komputer berbeda, mis.:
-  python -m smartsign.camera_node --id cam-a --source keluarga --port 8811
+  python -m smartsign.camera_node --id cam-a --source lorong-mal-dewasa-muda --port 8811
 Tekan Ctrl+C untuk menghentikan semuanya.
 """
 import argparse
@@ -36,8 +36,9 @@ def pump(name, proc):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--cam-a", default="keluarga", help="sumber kamera A: nama klip, berkas, URL, atau nomor webcam")
-    p.add_argument("--cam-b", default="keluarga", help="sumber kamera B")
+    p.add_argument("--cam-a", default="mall-kosong", help="sumber kamera A: nama klip, berkas, URL, atau nomor webcam")
+    p.add_argument("--cam-b", default="kosong", help="sumber kamera B (kosong = tanpa orang)")
+    p.add_argument("--two-cams", action="store_true", help="aktifkan kamera B juga (default: satu CCTV)")
     a = p.parse_args()
     py = sys.executable
     procs = []
@@ -67,11 +68,12 @@ def main():
     if not wait_port(1883):
         print("Broker MQTT gagal start.")
         stop_all()
-    start("aggregator", "smartsign.aggregator")
+    start("aggregator", "smartsign.aggregator", "--cams", "cam-a=8811,cam-b=8812" if a.two_cams else "cam-a=8811")
     start("standee", "smartsign.screen_node", "--id", "standee", "--format", "portrait", "--port", "8821")
     start("wide", "smartsign.screen_node", "--id", "wide", "--format", "landscape", "--port", "8822")
     start("cam-a", "smartsign.camera_node", "--id", "cam-a", "--source", a.cam_a, "--port", "8811")
-    start("cam-b", "smartsign.camera_node", "--id", "cam-b", "--source", a.cam_b, "--port", "8812")
+    if a.two_cams:
+        start("cam-b", "smartsign.camera_node", "--id", "cam-b", "--source", a.cam_b, "--port", "8812")
     time.sleep(2)
     print("\nSemua perangkat berjalan.\n  Halaman pemantau : http://127.0.0.1:8800/\n  Layar standee    : http://127.0.0.1:8821/\n  Layar lebar      : http://127.0.0.1:8822/\n", flush=True)
     gone = set()

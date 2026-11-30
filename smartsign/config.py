@@ -5,6 +5,7 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODELS_DIR = os.path.join(ROOT, "models")
 SAMPLES_DIR = os.path.join(ROOT, "samples")
+ADS_DIR = os.path.join(ROOT, "ads")   # video iklan lokal: {id}-wide.mp4 dan {id}-portrait.mp4
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 
 MQTT_HOST = "127.0.0.1"
@@ -15,6 +16,7 @@ T_CAM_VECTOR = "smartsign/camera/{id}/vector"      # kamera -> agregator, QoS 1
 T_CAM_STATUS = "smartsign/camera/{id}/status"      # retained, LWT: "offline" saat putus
 T_SCREEN_CMD = "smartsign/screen/{id}/command"     # agregator -> layar, retained, QoS 1
 T_SCREEN_STATUS = "smartsign/screen/{id}/status"   # retained, LWT
+T_SCREEN_PLAYING = "smartsign/screen/{id}/playing"   # retained: iklan yang sedang tayang di layar
 T_AGG_STATE = "smartsign/aggregator/state"         # retained, untuk halaman pemantau
 T_AGG_STATUS = "smartsign/aggregator/status"       # retained, LWT
 
@@ -41,12 +43,7 @@ def load_catalog():
 # Klip contoh pengganti rekaman CCTV (stok video Mixkit, lisensi gratis). Diunduh sekali ke folder samples/.
 MK = "https://assets.mixkit.co/videos/{0}/{0}-720.mp4"
 SAMPLES = {
-    "keluarga": MK.format(46049),     # anak dengan orang tua
-    "perempuan": MK.format(23412),    # rombongan perempuan
-    "perempuan2": MK.format(9060),    # dua perempuan di mall
-    "pria": MK.format(23249),         # pria berbelanja
-    "muda": MK.format(8900),          # anak muda campuran
-    "mall": MK.format(25516),         # pengunjung berjalan
+    "lorong-mal-dewasa-muda": MK.format(25516),   # lorong mal dalam ruangan, dewasa muda berjalan ke arah kamera (kamera setinggi badan)
 }
 
 # Port bawaan (tiap instance punya port web lokalnya sendiri)

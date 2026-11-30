@@ -9,3 +9,8 @@ __pycache__/
 .vscode/
 node_modules/
 .env
+ads/
+.gakepake/
+# materi lomba (proposal, panduan, video demo): belum dimasukkan ke repositori
+docs/
+video/
