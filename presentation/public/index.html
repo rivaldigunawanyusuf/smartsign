@@ -14,7 +14,7 @@
   <link rel="icon" type="image/svg+xml" href="/assets/icons/icon.svg">
   <link rel="apple-touch-icon" href="/assets/icons/icon-192.png">
   <title>SmartSign AIoT | Final BINUS Robotics Cup 2026</title>
-  <meta name="description" content="Presentasi interaktif 3D SmartSign AIoT: digital signage adaptif berbasis edge AI dan MQTT yang menjaga privasi. Tim Edge of Earth, AIoT Innovation Competition BINUS Robotics Cup 2026.">
+  <meta name="description" content="Presentasi interaktif 3D SmartSign AIoT: digital signage adaptif berbasis AI dan IoT dengan pemrosesan audiens yang menjaga privasi. Tim Edge of Earth, AIoT Innovation Competition BINUS Robotics Cup 2026.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
@@ -53,7 +53,7 @@
           <section class="slide is-active" data-scene="cover" data-speaker="Rivaldi" data-title="Koridor mal dengan SmartSign" data-caption="CCTV yang sudah ada membaca audiens di perangkat, lalu hanya mengirim angka ke agregator. Kedua layar menyesuaikan iklan." aria-label="Slide 1: Cover">
             <span class="eyebrow">Subtema 4 · AIoT untuk Smart Grid dan Infrastruktur Kota Cerdas</span>
             <h1>Layar iklan yang <span class="hl">melihat audiensnya</span>, tanpa menyimpan wajah siapa pun.</h1>
-            <p class="lead">SmartSign AIoT: sistem digital signage adaptif berbasis <b>edge AI</b> dan <b>MQTT</b> dengan pemrosesan audiens yang menjaga privasi.</p>
+            <p class="lead">SmartSign AIoT: sistem digital signage adaptif berbasis <b>AI</b> dan <b>IoT</b> dengan pemrosesan audiens yang menjaga privasi.</p>
             <div class="fact"><span class="tag mono">INTI</span><p>Video tidak pernah meninggalkan kamera. Yang lewat jaringan hanya <b>vektor angka sekitar 276 byte</b> setiap 2 detik.</p></div>
             <div class="cards three">
               <article class="card"><span class="num mono">01</span><h3>Iklan tepat sasaran</h3><p>Keluarga, pasangan, rombongan: jenis iklan mengikuti komposisi audiens.</p></article>
@@ -124,7 +124,8 @@
               <span>smartsign/camera/{id}/vector <em>QoS 1</em></span>
               <span>smartsign/camera/{id}/status <em>retained, LWT</em></span>
               <span>smartsign/screen/{id}/command <em>QoS 1, retained</em></span>
-              <span>smartsign/aggregator/state <em>retained</em></span>
+              <span>smartsign/screen/{id}/playing <em>QoS 1, retained</em></span>
+              <span>smartsign/aggregator/state <em>QoS 0, retained</em></span>
             </div>
           </section>
 
@@ -135,13 +136,13 @@
             <ol class="pipeline">
               <li><b>YOLOv8n</b><span>deteksi orang dari tubuh; orang yang terlalu jauh untuk melihat layar tidak dihitung</span></li>
               <li><b>Pelacak IoU</b><span>mengikuti orang antarbingkai tanpa fitur penampilan, jadi tidak membawa identitas</span></li>
-              <li><b>FairFace ViT</b><span>kelompok usia dari wajah bila terlihat; yang dipakai hanya pemisahan anak dan dewasa</span></li>
+              <li><b>FairFace ViT</b><span>kelompok usia dari wajah bila terlihat, dikelompokkan menjadi anak, remaja, dewasa, lansia; pemisahan anak dari dewasa paling andal</span></li>
               <li><b>SCRFD + InsightFace</b><span>taksiran gender berbasis penampilan, bukan identitas gender</span></li>
               <li><b>Pengelompokan</b><span>orang berdekatan dan sedalam sama: pasangan, keluarga, rombongan</span></li>
             </ol>
             <div class="kpis">
-              <div class="kpi"><b class="mono">6 ms</b><span>YOLOv8n per bingkai di MacBook M4 (CoreML)</span></div>
-              <div class="kpi"><b class="mono">~55 ms</b><span>pipeline lengkap per bingkai pada klip berisi orang</span></div>
+              <div class="kpi"><b class="mono">358 ms</b><span>rata-rata per bingkai, termasuk model usia dan gender (131 sampai 465 ms antar klip, laptop pengembangan)</span></div>
+              <div class="kpi"><b class="mono">2 dtk</b><span>satu vektor agregat dikirim lewat MQTT, bukan bingkai video</span></div>
               <div class="kpi"><b class="mono">0</b><span>embedding atau pengenalan wajah</span></div>
             </div>
           </section>
@@ -171,7 +172,7 @@
                 <b id="sim-cat" class="sim-cat">Layar mati</b>
                 <p id="sim-why"></p>
                 <ul id="sim-evidence" class="evidence"></ul>
-                <p class="fine">Versi ringkas aturan di <code>aggregator.py</code>. Sistem asli juga memakai EMA 2 detik, rata-rata 6 detik, dan konfirmasi 2 putaran sebelum berganti.</p>
+                <p class="fine">Versi ringkas aturan di <code>aggregator.py</code>. Sistem asli juga memakai EMA 2 detik, ambang bukti 0,3, dan histeresis agar iklan tidak berganti-ganti.</p>
               </div>
             </div>
           </section>
@@ -185,7 +186,7 @@
  "vec":{"n":3,"age":{"c":0,"t":0,"a":3,"s":0},
   "gen":{"f":3,"m":0},
   "grp":{"couple":0,"family":0,"women":1,...},
-  "conf":0.84},"fps":9.8,"infer_ms":55}</pre>
+  "conf":0.84},"fps":9.6,"infer_ms":62}</pre>
               <div class="bw">
                 <label for="bw-cams">Jumlah kamera: <output id="bw-cams-o" class="mono">20</output></label>
                 <input type="range" id="bw-cams" min="1" max="200" value="20">
@@ -293,14 +294,14 @@
                   <li><b>Iklan berbayar tetap tayang.</b> Jatah per jam (<code>--contracts</code>) disisipkan saat konteks netral, dipaksa bila tertinggal 2 tayang, tidak dipotong di tengah, dan setiap tayangan tercatat di <code>proof-of-play.csv</code>.</li>
                   <li><b>Klip berlisensi jelas.</b> Klip demo kini dari Pexels, yang boleh dipakai komersial.</li>
                   <li><b>Kamera fisik dan cahaya nyata.</b> Webcam laptop masuk pipeline yang sama (<code>--cam-a 0</code>); tahap berikutnya rekaman CCTV asli dengan izin.</li>
-                  <li><b>Bias usia dan gender.</b> Galat model lebih besar pada anak, lansia, dan cahaya redup. Mitigasi: ambang keyakinan, keputusan dari rata-rata 6 detik, jatuh ke iklan umum, dan audit galat per kelompok.</li>
+                  <li><b>Bias usia dan gender.</b> Galat model lebih besar pada anak, lansia, dan cahaya redup. Mitigasi: ambang keyakinan 0,5, penghalusan EMA dan ambang bukti, jatuh ke iklan umum, dan audit galat per kelompok.</li>
                   <li><b>Energi.</b> <code>--watts</code> menerima hasil ukur watt meter; angka slide 9 masih asumsi.</li>
                 </ul>
               </div>
               <div>
                 <h3 class="sub">Pengembangan</h3>
                 <ol class="road">
-                  <li><b>1 sampai 3 bulan</b> Rekaman CCTV asli dengan izin pengelola, 20 klip lebih, penilai independen, watt meter, uji di Raspberry Pi 5.</li>
+                  <li><b>1 sampai 3 bulan</b> Rekaman CCTV asli dengan izin pengelola, 20 klip lebih, penilai independen, watt meter, uji di Raspberry Pi 5, dan penilaian dampak privasi (Pasal 34 UU PDP) sebelum instalasi nyata.</li>
                   <li><b>Menengah</b> Demand response: satu pesan <code>smartsign/grid/peak</code> dari sistem gedung meredupkan semua layar saat beban puncak.</li>
                   <li><b>Panjang</b> DOOH programatik per segmen audiens agregat; halte, bandara, rumah sakit.</li>
                 </ol>

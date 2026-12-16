@@ -1,5 +1,5 @@
 /* Network-first: selalu versi terbaru saat online, cache dipakai saat offline (mis. Wi-Fi venue mati). */
-const CACHE = "smartsign-deck-v3";
+const CACHE = "smartsign-deck-v4";
 const CORE = ["/", "/index.html", "/assets/css/styles.css", "/assets/js/app.js", "/assets/js/scene3d.js", "/manifest.webmanifest", "/assets/icons/icon.svg"];
 
 self.addEventListener("install", (e) => {
