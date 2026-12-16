@@ -5,8 +5,15 @@
 
   const SCENES = {};
   let canvas, ctx, raf = 0, paused = false, sceneName = "cover", state = {};
-  let yaw = -0.32, pitch = 0.62, dist = 12, dragging = false, lastX = 0, lastY = 0, userYaw = 0, userPitch = 0;
+  let yaw = -0.5, pitch = 0.5, dist = 11.2, userZoom = false, dragging = false, lastX = 0, lastY = 0, userYaw = 0, userPitch = 0;
   let t0 = performance.now(), tFrozen = 0;
+  // sudut kamera per adegan: grafik batang dilihat lebih frontal, adegan ruang dari sudut tiga perempat
+  const CAMS = {
+    cover: [-0.5, 0.5, 11.2], problem: [-0.5, 0.5, 10.8], market: [-0.12, 0.3, 9.6], existing: [-0.5, 0.5, 10.8],
+    arch: [-0.45, 0.55, 10.2], edge: [-0.6, 0.4, 8.8], decide: [-0.42, 0.46, 10.2], privacy: [-0.5, 0.55, 8.6],
+    energy: [-0.5, 0.5, 10.8], results: [-0.1, 0.32, 10.6], demo: [-0.5, 0.5, 11.2], roadmap: [-0.3, 0.38, 10.4], closing: [-0.4, 0.55, 9.6],
+  };
+  let cam = CAMS.cover.slice();
   let C = {};          // warna tema dari CSS
   let W = 0, H = 0, ratio = 1;
   let items = [];      // poligon, garis, titik untuk bingkai ini
@@ -38,15 +45,25 @@
   }
 
   // ---- proyeksi ----
-  function project(p) {
+  // Kamera mengorbit dan melihat ke BAWAH dari atas (pitch = sudut elevasi), seperti foto produk dari sudut tiga perempat.
+  function view(p) {
     const cy = Math.cos(yaw + userYaw), sy = Math.sin(yaw + userYaw);
-    const pt = Math.max(0.05, Math.min(1.25, pitch + userPitch));
+    const pt = Math.max(0.12, Math.min(1.15, pitch + userPitch));
     const cp = Math.cos(pt), sp = Math.sin(pt);
-    let x = p[0], y = p[1] - 0.8, z = p[2];
-    let x1 = x * cy - z * sy, z1 = x * sy + z * cy;
-    let y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
-    const zc = z2 + dist, f = Math.min(W, H) * 1.0;
-    return [W / 2 + (f * x1) / zc, H * 0.6 - (f * y2) / zc, zc];
+    const x = p[0], y = p[1] - 1.1, z = p[2];
+    const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+    return [x1, y * cp + z1 * sp, z1 * cp - y * sp];
+  }
+  function project(p) {
+    const v = view(p);
+    const zc = v[2] + dist, f = Math.min(W * 0.95, H * 1.15);
+    return [W / 2 + (f * v[0]) / zc, H * 0.54 - (f * v[1]) / zc, zc];
+  }
+  // sisi yang membelakangi kamera tidak digambar: bentuk lebih bersih dan urutan gambar tidak keliru
+  function facing(n, c) {
+    const a = view([n[0], n[1] + 1.1, n[2]]), o = view([0, 1.1, 0]), cc = view(c);
+    const nv = [a[0] - o[0], a[1] - o[1], a[2] - o[2]];
+    return nv[0] * cc[0] + nv[1] * cc[1] + nv[2] * (cc[2] + dist) < 0;
   }
 
   // ---- primitif (dipakai adegan) ----
@@ -62,16 +79,29 @@
       [[X0, Y0, Z1], [X1, Y0, Z1], [X1, Y1, Z1], [X0, Y1, Z1], [0, 0, 1]],
       [[X0, Y0, Z0], [X0, Y0, Z1], [X0, Y1, Z1], [X0, Y1, Z0], [-1, 0, 0]],
       [[X1, Y0, Z0], [X1, Y0, Z1], [X1, Y1, Z1], [X1, Y1, Z0], [1, 0, 0]],
+      [[X0, Y0, Z0], [X1, Y0, Z0], [X1, Y0, Z1], [X0, Y0, Z1], [0, -1, 0]],
     ];
+    if (y <= 0.02 && !o.noShadow) shadow(x, z, w, d);
     for (const f of faces) {
       const n = f[4];
+      if (!facing(n, [(f[0][0] + f[2][0]) / 2, (f[0][1] + f[2][1]) / 2, (f[0][2] + f[2][2]) / 2])) continue;
       const lit = o.emissive ? 1 : 0.5 + 0.55 * Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]);
       let fill = o.front && n[2] === (o.frontZ || 1) ? o.front : color;
       const pts = f.slice(0, 4).map(project);
       const depth = pts.reduce((s, p) => s + p[2], 0) / 4;
-      items.push({ k: "poly", pts, depth, fill: shade(fill, fill === o.front ? 1 : lit, o.alpha), stroke: o.stroke ? shade(o.stroke, 1, 0.9) : null });
+      items.push({ k: "poly", pts, depth, fill: shade(fill, fill === o.front ? 1 : lit, o.alpha), edge: shade(fill, 0.62, 0.55), stroke: o.stroke ? shade(o.stroke, 1, 0.9) : null });
     }
     if (o.label) label([x, y + h + (o.labelUp || 0.25), z], o.label, o.labelColor || C.accent, o.labelStyle);
+  }
+
+  // bayangan kontak lembut di lantai, sedikit bergeser menjauhi arah cahaya
+  function shadow(x, z, w, d) {
+    const g = 0.12, ox = 0.12, oz = 0.16;
+    for (let k = 0; k < 2; k++) {
+      const e = g * (k + 1);
+      const pts = [[x - w / 2 - e + ox, 0, z - d / 2 - e + oz], [x + w / 2 + e + ox, 0, z - d / 2 - e + oz], [x + w / 2 + e + ox, 0, z + d / 2 + e + oz], [x - w / 2 - e + ox, 0, z + d / 2 + e + oz]].map(project);
+      items.push({ k: "poly", pts, depth: 1e5 - k, fill: C.light ? "rgba(40,30,20,0.07)" : "rgba(0,0,0,0.22)", flat: true });
+    }
   }
 
   function line(a, b, color, o) {
@@ -83,7 +113,7 @@
   function dot(p, color, r, o) {
     o = o || {};
     const pp = project(p);
-    items.push({ k: "dot", p: pp, depth: pp[2] - 0.01, color, r: (r || 5) * (dist / pp[2]), glow: o.glow });
+    items.push({ k: "dot", p: pp, depth: pp[2] - 0.01, color, r: (r || 5) * (dist / pp[2]), ring: o.ring || o.glow });
   }
 
   function label(p, text, color, style) {
@@ -118,16 +148,23 @@
     for (let i = 0; i < n; i++) {
       const u = (t * (speed || 0.25) + i / n) % 1;
       const p = along(path, u);
-      dot(p, color, 5.5, { glow: true });
+      dot(p, color, 5, { ring: true });
       if (tag && i === 0 && u > 0.45 && u < 0.75) label([p[0], p[1] + 0.35, p[2]], tag, color, "tiny");
     }
   }
 
+  // lantai: pelat terang dengan garis grid halus; digambar paling awal
   function floor(size, step, z0, z1) {
-    const c = C.line;
     const zA = z0 == null ? -size : z0, zB = z1 == null ? size : z1;
-    for (let x = -size; x <= size + 1e-6; x += step) line([x, 0, zA], [x, 0, zB], c, { width: 1, alpha: 0.55, bias: 50 });
-    for (let z = zA; z <= zB + 1e-6; z += step) line([-size, 0, z], [size, 0, z], c, { width: 1, alpha: 0.55, bias: 50 });
+    const pts = [[-size, 0, zA], [size, 0, zA], [size, 0, zB], [-size, 0, zB]].map(project);
+    items.push({ k: "poly", pts, depth: 2e5, fill: C.light ? "#fbfaf7" : "#1d1d1b", edge: C.line, flat: true, edgeW: 1 });
+    const a = C.light ? 0.5 : 0.35;
+    for (let x = -size + step; x < size - 1e-6; x += step) items.push(gl([x, 0, zA], [x, 0, zB], a));
+    for (let z = zA + step; z < zB - 1e-6; z += step) items.push(gl([-size, 0, z], [size, 0, z], a));
+  }
+  function gl(a, b, alpha) {
+    const pa = project(a), pb = project(b);
+    return { k: "line", a: pa, b: pb, depth: 1.5e5, color: C.line, width: 1, alpha };
   }
 
   function person(x, z, kind, color) {
@@ -321,15 +358,15 @@
   };
 
   SCENES.results = (t) => {
-    floor(4.5, 1, -1.5, 1.5);
+    floor(5, 1, -1.5, 1.5);
     const r = [["Perempuan", 100, C.rose], ["Pasangan", 100, C.violet], ["Anak", 100, C.amber], ["Pria", 100, C.violet], ["Ramai", 100, C.accent], ["Kosong", 88, C.green]];
     r.forEach((v, i) => {
       const grow = Math.max(0, Math.min(1, t * 0.9 - i * 0.12));
-      const x = -3.2 + i * 1.28;
-      box(x, 0, 0, 0.9, (v[1] / 100) * 5.2 * grow + 0.03, 0.9, v[2], { label: grow >= 1 ? `${v[1]}%` : null, labelColor: v[2] });
-      label([x, -0.1, 0.9], v[0], C.muted, "tiny");
+      const x = -3.6 + i * 1.44;
+      box(x, 0, 0, 0.8, (v[1] / 100) * 3.4 * grow + 0.03, 0.8, v[2], { label: grow >= 1 ? `${v[1]}%` : null, labelColor: v[2] });
+      label([x, -0.05, -0.75], v[0], C.muted, "tiny");
     });
-    label([0, 5.1, 0], "96% dari 74 keputusan", C.text);
+    label([0, 4.6, 0], "96% dari 74 keputusan", C.text);
   };
 
   SCENES.demo = (t) => SCENES.cover(t);
@@ -367,7 +404,10 @@
     raf = 0;
     const t = paused ? tFrozen : (now - t0) / 1000;
     if (!paused) tFrozen = t;
-    if (!dragging && !paused) userYaw += (Math.sin(t * 0.25) * 0.18 - userYaw) * 0.01;
+    if (!dragging && !paused) userYaw += (Math.sin(t * 0.25) * 0.14 - userYaw) * 0.01;
+    const tc = CAMS[sceneName] || CAMS.cover, k = paused ? 1 : 0.07;
+    yaw += (tc[0] - yaw) * k; pitch += (tc[1] - pitch) * k; cam[2] += (tc[2] - cam[2]) * k;
+    if (!userZoom) dist = cam[2];
     const rect = canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const bw = Math.max(1, Math.round(rect.width * dpr)), bh = Math.max(1, Math.round(rect.height * dpr));
@@ -384,15 +424,16 @@
         it.pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
         ctx.closePath();
         ctx.fillStyle = it.fill; ctx.fill();
-        ctx.strokeStyle = it.stroke || "rgba(0,0,0,0.18)"; ctx.lineWidth = it.stroke ? 1.4 : 0.6; ctx.stroke();
+        if (it.stroke || it.edge) { ctx.strokeStyle = it.stroke || it.edge; ctx.lineWidth = it.stroke ? 1.4 : it.edgeW || 0.9; ctx.lineJoin = "round"; ctx.stroke(); }
       } else if (it.k === "line") {
         ctx.save(); ctx.globalAlpha = it.alpha; ctx.strokeStyle = it.color; ctx.lineWidth = it.width;
         if (it.dash) ctx.setLineDash(it.dash);
         ctx.beginPath(); ctx.moveTo(it.a[0], it.a[1]); ctx.lineTo(it.b[0], it.b[1]); ctx.stroke(); ctx.restore();
       } else {
         ctx.save();
-        
-        ctx.fillStyle = it.color; ctx.beginPath(); ctx.arc(it.p[0], it.p[1], Math.max(1, it.r), 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        ctx.fillStyle = it.color; ctx.beginPath(); ctx.arc(it.p[0], it.p[1], Math.max(1, it.r), 0, Math.PI * 2); ctx.fill();
+        if (it.ring) { ctx.strokeStyle = C.light ? "#ffffff" : C.deck; ctx.lineWidth = 2; ctx.stroke(); }
+        ctx.restore();
       }
     }
     labels.sort((a, b) => b.p[2] - a.p[2]);
@@ -404,7 +445,7 @@
     const tiny = L.style === "tiny";
     ctx.font = `${tiny ? 500 : 600} ${tiny ? 11 : 12.5}px "Plus Jakarta Sans", system-ui, sans-serif`;
     const w = ctx.measureText(L.text).width + (tiny ? 10 : 16), h = tiny ? 18 : 23;
-    const x = L.p[0] - w / 2, y = L.p[1] - h;
+    const x = Math.max(4, Math.min(W - w - 4, L.p[0] - w / 2)), y = Math.max(4, L.p[1] - h);
     ctx.fillStyle = C.light ? "rgba(255,255,255,0.96)" : "rgba(23,23,22,0.92)";
     ctx.strokeStyle = L.color; ctx.lineWidth = tiny ? 0.8 : 1.2;
     ctx.beginPath();
@@ -413,7 +454,7 @@
     ctx.fillStyle = tiny ? C.muted : L.color;
     if (!tiny && C.light) ctx.fillStyle = C.text;
     ctx.textBaseline = "middle"; ctx.textAlign = "center";
-    ctx.fillText(L.text, L.p[0], y + h / 2 + 0.5);
+    ctx.fillText(L.text, x + w / 2, y + h / 2 + 0.5);
   }
 
   function kick() { if (canvas && !raf) raf = requestAnimationFrame(render); }
@@ -427,16 +468,16 @@
       el.addEventListener("pointermove", (e) => {
         if (!dragging) return;
         userYaw += (e.clientX - lastX) * 0.008; userPitch += (e.clientY - lastY) * 0.005;
-        userPitch = Math.max(-0.35, Math.min(0.8, userPitch));
+        userPitch = Math.max(-0.38, Math.min(0.65, userPitch));
         lastX = e.clientX; lastY = e.clientY; kick();
       });
       const end = () => { dragging = false; };
       el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
-      el.addEventListener("wheel", (e) => { e.preventDefault(); dist = Math.max(8, Math.min(20, dist + e.deltaY * 0.01)); kick(); }, { passive: false });
+      el.addEventListener("wheel", (e) => { e.preventDefault(); userZoom = true; dist = Math.max(7, Math.min(20, dist + e.deltaY * 0.01)); kick(); }, { passive: false });
       window.addEventListener("resize", kick);
       kick();
     },
-    setScene(name) { sceneName = name; t0 = performance.now(); tFrozen = paused ? 6 : 0; kick(); },
+    setScene(name) { sceneName = name; userZoom = false; userPitch *= 0.3; t0 = performance.now(); tFrozen = paused ? 6 : 0; kick(); },
     setState(patch) { Object.assign(state, patch); kick(); },
     setPaused(p) { paused = p; if (p) tFrozen = Math.max(tFrozen, 6); else t0 = performance.now() - tFrozen * 1000; kick(); },
     refreshTheme() { readColors(); kick(); },
