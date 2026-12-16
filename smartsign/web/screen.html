@@ -53,7 +53,7 @@
     stage.innerHTML = '<video muted autoplay playsinline preload="auto"></video>';
     var v = vel(); v.addEventListener('ended', finished); v.src = item.video.src; v.play().catch(function () {});
     cap.textContent = item.ad.name + ' · ' + item.ad.cat; cap.hidden = false;
-    fetch('/playing?ad=' + encodeURIComponent(item.ad.id)).catch(function () {});   // lapor ke node layar: iklan ini sedang tayang
+    fetch('playing?ad=' + encodeURIComponent(item.ad.id)).catch(function () {});   // lapor ke node layar: iklan ini sedang tayang
     if (changed) { stage.classList.remove('flash'); void stage.offsetWidth; stage.classList.add('flash'); }
   }
 
@@ -70,10 +70,10 @@
   // Mode hemat energi: mal kosong -> layar benar-benar hitam, video dihentikan. (Di perangkat sungguhan: perintah daya ke layar, mis. HDMI-CEC.)
   function off() {
     cur = null; cmd = null; stage.style.background = '#000'; stage.innerHTML = ''; cap.hidden = true; document.body.classList.add('off');
-    fetch('/playing?ad=').catch(function () {});
+    fetch('playing?ad=').catch(function () {});
   }
 
-  var es = new EventSource('/events');
+  var es = new EventSource('events');
   es.onmessage = function (e) {
     conn.className = 'ok';
     var c = JSON.parse(e.data).command;

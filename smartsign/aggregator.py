@@ -378,7 +378,7 @@ class Aggregator:
         ad = self.ad[ad_id]
         v = ad["media"]["p"] if fmt == "portrait" and ad["media"].get("p") else {"yt": ad["media"]["yt"], "ar": ad["media"]["ar"]}
         kind = "portrait" if fmt == "portrait" and ad["media"].get("p") else "wide"
-        return {"ad": {"id": ad["id"], "name": ad["name"], "brand": ad["brand"], "cat": ad["cat"], "color": ad["color"]}, "video": {"yt": v["yt"], "ar": v["ar"], "src": f"/ads/{ad['id']}-{kind}.mp4"}}
+        return {"ad": {"id": ad["id"], "name": ad["name"], "brand": ad["brand"], "cat": ad["cat"], "color": ad["color"]}, "video": {"yt": v["yt"], "ar": v["ar"], "src": f"ads/{ad['id']}-{kind}.mp4"}}
 
     def command_for(self, sid, d, q):
         fmt = self.screens[sid]

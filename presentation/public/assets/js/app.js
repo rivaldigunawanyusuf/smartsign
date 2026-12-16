@@ -215,6 +215,9 @@
     setTimeout(() => (b.textContent = "Salin"), 1500);
   }));
 
+  // ---- slide 11: deck di server (bukan localhost) memakai jalur reverse proxy nginx ----
+  if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) $$("[data-proxy]").forEach((el) => (el.href = el.dataset.proxy));
+
   // ---- mulai ----
   window.Scene3D && window.Scene3D.init($("#scene"));
   if (reduce) setPause(true);

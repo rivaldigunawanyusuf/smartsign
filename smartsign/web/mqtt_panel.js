@@ -97,6 +97,6 @@
   }
   setInterval(place, 700); window.addEventListener('resize', place); window.addEventListener('scroll', place, { passive: true }); setTimeout(place, 400);
 
-  fetch('/mqtt/recent').then(function (r) { return r.json(); }).then(function (a) { a.forEach(function (ev) { add(ev, false); }); }).catch(function () {})
-    .then(function () { var es = new EventSource('/mqtt'); es.onmessage = function (e) { try { add(JSON.parse(e.data), true); } catch (x) {} }; });
+  fetch('mqtt/recent').then(function (r) { return r.json(); }).then(function (a) { a.forEach(function (ev) { add(ev, false); }); }).catch(function () {})
+    .then(function () { var es = new EventSource('mqtt'); es.onmessage = function (e) { try { add(JSON.parse(e.data), true); } catch (x) {} }; });
 })();

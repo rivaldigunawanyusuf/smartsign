@@ -182,6 +182,10 @@ Perbaikan klip contoh: ID Mixkit 25516 yang dulu dipakai untuk `lorong-mal-dewas
 
 Deck interaktif 3D untuk final ada di [`presentation/`](presentation/README.md): situs statis tanpa build step, bisa dijalankan lokal atau di-deploy ke Vercel (Root Directory `presentation`).
 
+## Deploy ke server
+
+Panduan langkah demi langkah untuk Ubuntu 22.04 (RAM 4 GB, disk 20 GB) ada di [`deploy/DEPLOY.md`](deploy/DEPLOY.md). Deck, dashboard, kamera, dan layar dijalankan dengan systemd di balik nginx berkata sandi. Broker MQTT tidak dibuka ke internet.
+
 ## Keterbatasan
 
 - Ini **prototipe** yang diuji pada klip video stok, bukan instalasi mal sungguhan. Sebagian klip bukan sudut CCTV asli.

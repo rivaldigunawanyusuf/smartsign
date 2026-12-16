@@ -39,7 +39,7 @@
           <span><b>SmartSign AIoT</b> · Tim Edge of Earth · BINUS Robotics Cup 2026</span>
         </div>
         <div class="head-right">
-          <span class="speaker" id="speaker" title="Pembicara yang disarankan untuk slide ini">Dhea</span>
+          <span class="speaker" id="speaker" title="Pembicara yang disarankan untuk slide ini">Rivaldi</span>
           <span class="counter mono" id="counter">SLIDE 01 / 13</span>
         </div>
       </header>
@@ -48,7 +48,7 @@
         <div class="slides" id="slides">
 
           <!-- 1. Cover -->
-          <section class="slide is-active" data-scene="cover" data-speaker="Dhea" data-title="Koridor mal dengan SmartSign" data-caption="CCTV yang sudah ada membaca audiens di perangkat, lalu hanya mengirim angka ke agregator. Kedua layar menyesuaikan iklan." aria-label="Slide 1: Cover">
+          <section class="slide is-active" data-scene="cover" data-speaker="Rivaldi" data-title="Koridor mal dengan SmartSign" data-caption="CCTV yang sudah ada membaca audiens di perangkat, lalu hanya mengirim angka ke agregator. Kedua layar menyesuaikan iklan." aria-label="Slide 1: Cover">
             <span class="eyebrow">Subtema 4 · AIoT untuk Smart Grid dan Infrastruktur Kota Cerdas</span>
             <h1>Layar iklan yang <span class="hl">melihat audiensnya</span>, tanpa menyimpan wajah siapa pun.</h1>
             <p class="lead">SmartSign AIoT: sistem digital signage adaptif berbasis <b>edge AI</b> dan <b>MQTT</b> dengan pemrosesan audiens yang menjaga privasi.</p>
@@ -62,7 +62,7 @@
           </section>
 
           <!-- 2. Masalah -->
-          <section class="slide" data-scene="problem" data-speaker="Dhea" data-title="Layar menyala di lorong kosong" data-caption="Layar konvensional memutar daftar tayang yang sama untuk semua orang dan tetap menyala saat tidak ada yang menonton." aria-label="Slide 2: Masalah">
+          <section class="slide" data-scene="problem" data-speaker="Rivaldi" data-title="Layar menyala di lorong kosong" data-caption="Layar konvensional memutar daftar tayang yang sama untuk semua orang dan tetap menyala saat tidak ada yang menonton." aria-label="Slide 2: Masalah">
             <span class="eyebrow">Latar belakang</span>
             <h2>Tiga masalah pada layar iklan mal hari ini</h2>
             <div class="problems">
@@ -74,7 +74,7 @@
           </section>
 
           <!-- 3. Kenapa sekarang -->
-          <section class="slide" data-scene="market" data-speaker="Dhea" data-title="Pasar digital signage global (USD miliar)" data-caption="Mordor Intelligence: 27,66 miliar (2025) menuju 41,39 miliar (2030). Estimasi antarlembaga berbeda karena definisi pasar berbeda." aria-label="Slide 3: Kenapa sekarang">
+          <section class="slide" data-scene="market" data-speaker="Rivaldi" data-title="Pasar digital signage global (USD miliar)" data-caption="Mordor Intelligence: 27,66 miliar (2025) menuju 41,39 miliar (2030). Estimasi antarlembaga berbeda karena definisi pasar berbeda." aria-label="Slide 3: Kenapa sekarang">
             <span class="eyebrow">Kenapa sekarang</span>
             <h2>Pasarnya tumbuh, regulasinya mengetat</h2>
             <div class="stats">
@@ -218,7 +218,7 @@
           </section>
 
           <!-- 10. Hasil uji -->
-          <section class="slide" data-scene="results" data-speaker="Dhea" data-title="Kesesuaian keputusan per klip uji" data-caption="Tinggi batang = persentase keputusan yang sesuai harapan. Data kecil: gambaran awal, bukan klaim akurasi." aria-label="Slide 10: Hasil uji">
+          <section class="slide" data-scene="results" data-speaker="Naufal" data-title="Kesesuaian keputusan per klip uji" data-caption="Tinggi batang = persentase keputusan yang sesuai harapan. Data kecil: gambaran awal, bukan klaim akurasi." aria-label="Slide 10: Hasil uji">
             <span class="eyebrow">Hasil pengujian (benchmark.py, jam virtual)</span>
             <h2>94% dari 90 keputusan sesuai harapan, dan bisa direproduksi</h2>
             <div class="tabs" role="tablist" aria-label="Tampilan hasil">
@@ -273,14 +273,14 @@
               <div class="cmd"><code>pkill -9 -f "camera_node --id cam-a"</code><button type="button" class="copy" data-copy='pkill -9 -f "camera_node --id cam-a"'>Salin</button></div>
             </div>
             <div class="links">
-              <a class="btn primary" href="http://127.0.0.1:8800/compact" target="_blank" rel="noopener">Buka dashboard demo</a>
-              <a class="btn" href="http://127.0.0.1:8821/" target="_blank" rel="noopener">Layar standee</a>
-              <a class="btn" href="http://127.0.0.1:8822/" target="_blank" rel="noopener">Layar lebar</a>
+              <a class="btn primary" href="http://127.0.0.1:8800/compact" data-proxy="/app/compact" target="_blank" rel="noopener">Buka dashboard demo</a>
+              <a class="btn" href="http://127.0.0.1:8821/" data-proxy="/svc/8821/" target="_blank" rel="noopener">Layar standee</a>
+              <a class="btn" href="http://127.0.0.1:8822/" data-proxy="/svc/8822/" target="_blank" rel="noopener">Layar lebar</a>
             </div>
           </section>
 
           <!-- 12. Keterbatasan dan pengembangan -->
-          <section class="slide" data-scene="roadmap" data-speaker="Dhea" data-title="Tiga tahap pengembangan" data-caption="Setiap anak tangga dibangun di atas kontrak MQTT yang sama, jadi perangkat lama tidak perlu diubah." aria-label="Slide 12: Keterbatasan dan pengembangan">
+          <section class="slide" data-scene="roadmap" data-speaker="Rivaldi" data-title="Tiga tahap pengembangan" data-caption="Setiap anak tangga dibangun di atas kontrak MQTT yang sama, jadi perangkat lama tidak perlu diubah." aria-label="Slide 12: Keterbatasan dan pengembangan">
             <span class="eyebrow">Keterbatasan yang kami akui, dan langkah berikutnya</span>
             <h2>Jujur soal batas, jelas soal arah</h2>
             <div class="two">
@@ -305,7 +305,7 @@
           </section>
 
           <!-- 13. Penutup -->
-          <section class="slide" data-scene="closing" data-speaker="Dhea" data-title="SDG 7, 9, dan 11" data-caption="Energi bersih dan terjangkau, industri dan infrastruktur, kota dan permukiman berkelanjutan." aria-label="Slide 13: Penutup">
+          <section class="slide" data-scene="closing" data-speaker="Rivaldi" data-title="SDG 7, 9, dan 11" data-caption="Energi bersih dan terjangkau, industri dan infrastruktur, kota dan permukiman berkelanjutan." aria-label="Slide 13: Penutup">
             <span class="eyebrow">Penutup</span>
             <h2>Infrastrukturnya sudah ada. Kami menambahkan <span class="hl">kecerdasan yang menghormati privasi.</span></h2>
             <div class="cards three">

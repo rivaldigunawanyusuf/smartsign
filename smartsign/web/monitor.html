@@ -178,7 +178,9 @@ h1 { font: 700 26px/1.1 var(--font-head); margin: 0; }
   var NS = 'http://www.w3.org/2000/svg', $ = function (s) { return document.querySelector(s); };
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var AGE = ['c', 't', 'a', 's'], AGE_NAME = { c: 'Anak (<10)', t: 'Remaja (10-19)', a: 'Dewasa (20-59)', s: 'Lansia (60+)' }, AGE_COLOR = { c: '#e8870c', t: '#d6409f', a: '#2f80ed', s: '#2a9d6f' }, AGE_SHORT = { c: 'Anak', t: 'Remaja', a: 'Dewasa', s: 'Lansia' };
-  var CFG = null, CAMP = {}, last = null, items = [], hist = [], prev = {}, seenTs = {}, host = location.hostname;
+  var CFG = null, CAMP = {}, last = null, items = [], hist = [], prev = {}, seenTs = {}, host = location.hostname,
+    /* langsung di port 8800: http://host:PORT; di balik nginx (deploy): /svc/PORT */
+    svc = function (port) { return location.port === '8800' ? 'http://' + host + ':' + port : '/svc/' + port; };
   var SCREEN_UI = { standee: { vid: '#vidP', md: '#mdP', why: '#whyP', now: '#nowP', card: '#scStandee' }, wide: { vid: '#vidL', md: '#mdL', why: '#whyL', now: '#nowL', card: '#scWide' } };
 
   /* ---------- pratinjau kamera dan layar yang disematkan ---------- */
@@ -191,19 +193,19 @@ h1 { font: 700 26px/1.1 var(--font-head); margin: 0; }
     function hint() { h.textContent = o.checked ? 'Hidup: iklan langsung diganti saat CCTV berubah' : 'Mati: iklan yang sedang tayang diselesaikan dulu'; }
     k.addEventListener('click', function (e) { e.stopPropagation(); m.hidden = !m.hidden; });
     document.addEventListener('click', function (e) { if (!m.contains(e.target)) m.hidden = true; });
-    fetch('/setting').then(function (r) { return r.json(); }).then(function (d) { o.checked = !!d.immediate; hint(); }).catch(function () {});
-    o.addEventListener('change', function () { hint(); fetch('/setting?immediate=' + (o.checked ? '1' : '0')).catch(function () {}); });
+    fetch('setting').then(function (r) { return r.json(); }).then(function (d) { o.checked = !!d.immediate; hint(); }).catch(function () {});
+    o.addEventListener('change', function () { hint(); fetch('setting?immediate=' + (o.checked ? '1' : '0')).catch(function () {}); });
   })();
   function buildCams() {
     $('#camRow').innerHTML = Object.keys(CFG.cams).map(function (id) {
       var no = Object.keys(CFG.cams).indexOf(id) + 1;
       return '<div class="card cam" data-id="' + id + '"><div class="camh"><span class="cctvico">' + CCTV_SVG + '</span><div class="camt"><b>CCTV ' + String(no).padStart(2, '0') + '</b><select class="srcsel" data-port="' + CFG.cams[id] + '" title="Sumber rekaman (demo: video pengganti CCTV)"></select></div><span class="pillst bad" data-st hidden>hilang</span></div>' +
-        '<div class="view"><img alt="" src="http://' + host + ':' + CFG.cams[id] + '/stream.mjpg"><div class="ov tl"><i class="rec"></i>REC</div><div class="ov tr" data-clock></div><div class="ov bl">CAM ' + String(no).padStart(2, '0') + '</div><div class="ov br">CCTV</div></div>' +
+        '<div class="view"><img alt="" src="' + svc(CFG.cams[id]) + '/stream.mjpg"><div class="ov tl"><i class="rec"></i>REC</div><div class="ov tr" data-clock></div><div class="ov bl">CAM ' + String(no).padStart(2, '0') + '</div><div class="ov br">CCTV</div></div>' +
         '<div class="mini"><div><div class="l">FPS</div><div class="v" data-fps>-</div></div><div><div class="l">Inferensi</div><div class="v" data-inf>-</div></div><div><div class="l">Orang</div><div class="v" data-n>0</div></div><div><div class="l">Pesan</div><div class="v" data-age>-</div></div></div></div>';
     }).join('');
     // dropdown video: daftar klip diminta dari tiap kamera, pilihan dikirim balik ke kamera itu
     Array.prototype.forEach.call(document.querySelectorAll('.srcsel'), function (sel) {
-      var base = 'http://' + host + ':' + sel.getAttribute('data-port');
+      var base = svc(sel.getAttribute('data-port'));
       fetch(base + '/sources').then(function (r) { return r.json(); }).then(function (d) {
         sel.innerHTML = d.clips.map(function (c) { return '<option value="' + esc(c) + '"' + (c === d.current ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('');
       }).catch(function () {});
@@ -214,7 +216,7 @@ h1 { font: 700 26px/1.1 var(--font-head); margin: 0; }
   function buildScreens() {
     Object.keys(CFG.screens).forEach(function (sid) {
       var ui = SCREEN_UI[sid], port = CFG.screens[sid].port; if (!ui || !port) return;
-      $(ui.vid).innerHTML = '<iframe title="' + sid + '" src="http://' + host + ':' + port + '/?embed=1"></iframe>';
+      $(ui.vid).innerHTML = '<iframe title="' + sid + '" src="' + svc(port) + '/?embed=1"></iframe>';
     });
   }
 
@@ -343,17 +345,17 @@ h1 { font: 700 26px/1.1 var(--font-head); margin: 0; }
     if (Object.keys(st.screens).length && st.state === 'edge') { Object.keys(CFG.screens).forEach(function (sid) { }); }
   }
 
-  fetch('/config').then(function (r) { return r.json(); }).then(function (c) {
+  fetch('config').then(function (r) { return r.json(); }).then(function (c) {
     CFG = c; c.catalog.ads.forEach(function (a) { CAMP[a.id] = a; });
     buildCams(); buildScreens(); buildStrip(); layoutArrows();
     if (window.ResizeObserver) new ResizeObserver(layoutArrows).observe($('#flow'));
     ['imgP', 'imgL'].forEach(function (id) { $('#' + id).addEventListener('load', layoutArrows); });
-    var es = new EventSource('/events');
+    var es = new EventSource('events');
     es.onmessage = function (e) { render(JSON.parse(e.data)); };
     es.onerror = function () { $('#alert').textContent = 'Agregator tidak terhubung. Pastikan prosesnya berjalan.'; $('#alert').hidden = false; };
   });
 })();
 </script>
-<script src="/mqtt_panel.js"></script>
+<script src="mqtt_panel.js"></script>
 </body>
 </html>

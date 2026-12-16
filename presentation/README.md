@@ -6,19 +6,19 @@ Deck interaktif 3D untuk final AIoT Innovation Competition, BINUS Robotics Cup 2
 
 | # | Topik | Pembicara | Interaksi |
 |---|---|---|---|
-| 1 | Cover | Dhea | |
-| 2 | Masalah: display blindness, energi, privasi | Dhea | |
-| 3 | Kenapa sekarang: pasar dan regulasi | Dhea | grafik 3D pasar |
+| 1 | Cover | Rivaldi | |
+| 2 | Masalah: display blindness, energi, privasi | Rivaldi | |
+| 3 | Kenapa sekarang: pasar dan regulasi | Rivaldi | grafik 3D pasar |
 | 4 | Tanpa perangkat IoT baru | Rivaldi | |
 | 5 | Arsitektur dan kontrak MQTT | Rivaldi | klik komponen, 3D ikut menyorot |
 | 6 | AI di perangkat tepi | Rivaldi | |
 | 7 | Simulator kebijakan keputusan | Naufal | atur audiens, layar 3D berubah |
 | 8 | Privacy by design | Naufal | geser jumlah kamera: video vs vektor |
 | 9 | Eco mode dan energi | Naufal | kalkulator kWh dan rupiah |
-| 10 | Hasil uji | Dhea | tab per klip, transport, cara membaca |
+| 10 | Hasil uji | Naufal | tab per klip, transport, cara membaca |
 | 11 | Demo langsung | Naufal | salin perintah, tautan dashboard lokal |
-| 12 | Keterbatasan dan pengembangan | Dhea | |
-| 13 | Penutup | Dhea | |
+| 12 | Keterbatasan dan pengembangan | Rivaldi | |
+| 13 | Penutup | Rivaldi | |
 
 ## Kontrol
 

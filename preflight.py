@@ -100,7 +100,8 @@ def main():
             det.detect(img)
         ms = (time.perf_counter() - t0) / 20 * 1000
         line(OK if ms < 150 else WARN, f"{ms:.0f} ms per bingkai ({1000 / ms:.0f} fps maks untuk deteksi orang)"
-             + ("" if ms < 150 else ": lambat, tutup aplikasi lain atau sambungkan charger"))
+             + ("" if ms < 150 else ": tanpa akselerasi; kamera akan berjalan beberapa fps, masih cukup untuk keputusan tiap 2 detik."
+                " Di laptop: tutup aplikasi lain dan sambungkan charger"))
     except Exception as e:
         line(FAIL, f"inferensi gagal: {e}")
 
