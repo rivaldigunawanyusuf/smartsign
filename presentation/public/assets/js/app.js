@@ -12,13 +12,22 @@
   const nf = (v, d) => v.toLocaleString("id-ID", { maximumFractionDigits: d == null ? 0 : d, minimumFractionDigits: 0 });
   function announce(msg) { const el = $("#live"); el.textContent = ""; setTimeout(() => (el.textContent = msg), 30); }
 
-  // ---- skala: bingkai 1600x900 selalu utuh di layar ----
+  // ---- skala: bingkai 1600x900 utuh di laptop dan proyektor; layar sempit memakai tata letak cair ----
+  const root = document.documentElement;
   function fit() {
-    const s = Math.min(window.innerWidth / 1640, window.innerHeight / 930);
-    document.documentElement.style.setProperty("--s", Math.max(0.2, s).toFixed(4));
+    const w = window.innerWidth, h = window.innerHeight;
+    const s = Math.min(w / 1640, h / 930);
+    // bingkai diperkecil di bawah ~0,62 membuat teks di bawah 10 px, jadi beralih ke tata letak yang mengalir
+    const fluid = w < 1100 || s < 0.62;
+    if (root.classList.contains("fluid") !== fluid) root.classList.toggle("fluid", fluid);
+    root.style.setProperty("--s", Math.max(0.2, s).toFixed(4));
   }
   window.addEventListener("resize", fit);
   fit();
+  const isFluid = () => root.classList.contains("fluid");
+
+  // tabel lebar bisa digeser sendiri di layar sempit, bukan melebarkan halaman
+  $$("table").forEach((t) => { const w = document.createElement("div"); w.className = "table-scroll"; t.replaceWith(w); w.appendChild(t); });
 
   // ---- navigasi ----
   const dots = $("#dots");
@@ -41,6 +50,7 @@
     $("#prev").disabled = i === 0;
     $("#next").disabled = i === N - 1;
     if (window.Scene3D) window.Scene3D.setScene(s.dataset.scene);
+    if (isFluid()) window.scrollTo({ top: 0, behavior: "instant" });
     if (location.hash !== `#${i + 1}`) history.replaceState(null, "", `#${i + 1}`);
   }
 
@@ -67,6 +77,19 @@
     else if (k === "f" || k === "F") toggleFs();
     else if (k === "t" || k === "T") toggleTimer();
   });
+
+  // geser ke kiri atau kanan di area slide untuk berpindah (layar sentuh)
+  let sx = 0, sy = 0, st = 0;
+  const slidesEl = $("#slides");
+  slidesEl.addEventListener("touchstart", (e) => {
+    const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now();
+    if (e.touches.length > 1 || e.target.closest("input, textarea, select, .table-scroll, .payload, .tabs, .cmd")) st = 0;
+  }, { passive: true });
+  slidesEl.addEventListener("touchend", (e) => {
+    if (!st) return;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Date.now() - st < 600 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) go(idx + (dx < 0 ? 1 : -1));
+  }, { passive: true });
 
   // ---- utilitas ----
   function toggleFs() {

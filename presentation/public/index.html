@@ -2,10 +2,12 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="dark light">
   <script>
     try { const s = localStorage.getItem("ss-scheme"); if (s) document.documentElement.dataset.scheme = s; } catch (e) {}
+    // pilih tata letak sebelum render pertama supaya tidak berkedip (aturan sama dengan fit() di app.js)
+    if (innerWidth < 1100 || Math.min(innerWidth / 1640, innerHeight / 930) < 0.62) document.documentElement.classList.add("fluid");
   </script>
   <meta name="theme-color" content="#0b1218">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -36,7 +38,7 @@
       <header class="deck-head">
         <div class="brand">
           <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="5" width="18" height="22" rx="3"/><path d="M24 11c2.2 1.3 3.5 3 3.5 5s-1.3 3.7-3.5 5M21.5 14c.9.5 1.4 1.2 1.4 2s-.5 1.5-1.4 2"/><circle cx="12" cy="16" r="3.2"/></svg>
-          <span><b>SmartSign AIoT</b> · Tim Edge of Earth · BINUS Robotics Cup 2026</span>
+          <span><b>SmartSign AIoT</b><span class="brand-sub"> · Tim Edge of Earth · BINUS Robotics Cup 2026</span></span>
         </div>
         <div class="head-right">
           <span class="speaker" id="speaker" title="Pembicara yang disarankan untuk slide ini">Rivaldi</span>
@@ -328,10 +330,12 @@
         <button type="button" class="btn" id="prev" aria-label="Slide sebelumnya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Sebelumnya</button>
         <div class="dots" id="dots" role="tablist" aria-label="Pilih slide"></div>
         <div class="nav-right">
+          <div class="nav-tools">
           <button type="button" class="btn ghost mono" id="timer" aria-pressed="false" title="Stopwatch 12 menit (tombol T)">12:00</button>
           <button type="button" class="btn ghost" id="pause3d" aria-pressed="false">Jeda 3D</button>
           <button type="button" class="btn ghost" id="theme">Tema terang</button>
           <button type="button" class="btn ghost" id="fs" title="Layar penuh (tombol F)">Layar penuh</button>
+          </div>
           <button type="button" class="btn primary" id="next" aria-label="Slide berikutnya">Selanjutnya<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         </div>
       </nav>

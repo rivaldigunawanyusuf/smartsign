@@ -70,6 +70,7 @@ h1 { font: 700 20px/1.1 var(--font-head); margin: 0; }
 .tech { font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; color: #0a516a; background: #f1f7fa; border: 1px solid #cfe3ea; border-radius: 999px; padding: 2px 10px; }
 .agg-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.05fr 1fr 1.05fr; gap: 16px; }
 .agg-body > div { min-height: 0; min-width: 0; }
+.agg-body > div:not(.hist) { overflow-y: auto; }   /* layar pendek: isi tetap di dalam kartu */
 .bign { font: 700 34px/1 var(--font-head); }
 .sh { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 5px 0 1px; }
 .bk { display: grid; grid-template-columns: 112px 1fr 24px; gap: 6px; align-items: center; font-size: 11.5px; margin: 0; line-height: 1.3; }
@@ -99,6 +100,28 @@ h1 { font: 700 20px/1.1 var(--font-head); margin: 0; }
 svg.arrows { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 5; overflow: visible; }
 svg.arrows path.flow { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-dasharray: 6 8; animation: dashh 0.9s linear infinite; }
 @keyframes dashh { to { stroke-dashoffset: -14; } }
+
+/* Tablet portrait dan HP: halaman di-scroll, kartu bertumpuk, foto mengikuti lebar (lihat fit()). */
+@media (max-width: 900px) {
+  html, body { height: auto; overflow: auto; }
+  .app { height: auto; min-height: 100vh; display: flex; flex-direction: column; gap: 12px; padding: 10px max(12px, env(safe-area-inset-right)) 16px max(12px, env(safe-area-inset-left)); }
+  .app > div:empty, .arr-h, svg.arrows { display: none; }
+  .row1 { grid-template-columns: minmax(0, 1fr) !important; gap: 12px; }
+  .view { flex: none; min-height: 0; aspect-ratio: 16 / 9; }
+  .agg-body { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; }
+  .hist { grid-column: 1 / -1; }
+  .hist > .scroll { position: static; max-height: 200px; margin-top: 4px; }
+  .agg-body > div:not(.hist) { overflow: visible; }
+  .eco { margin-left: 0; }
+  .pshot { flex: none; }
+  .why { white-space: normal; height: auto; }
+  .menu { width: min(300px, calc(100vw - 24px)); }
+}
+@media (max-width: 600px) {
+  .row2 { grid-template-columns: minmax(0, 1fr); }
+  .agg-body { grid-template-columns: minmax(0, 1fr); }
+  .bk { grid-template-columns: 112px minmax(0, 1fr) 24px; }
+}
 </style>
 </head>
 <body>
@@ -183,7 +206,9 @@ svg.arrows path.flow { fill: none; stroke: var(--accent); stroke-width: 2.4; str
 
   /* foto mal: rasio sama (2,28) untuk kedua layar, diperkecil bila tinggi tidak cukup. Posisi layar memakai persentase foto, jadi ikut menyesuaikan. */
   /* lebar kartu CCTV = tinggi video x rasio video, supaya video memenuhi bingkai tanpa pita hitam di kiri-kanan */
+  var narrow = window.matchMedia('(max-width: 900px)');
   function fitCam() {
+    if (narrow.matches) return;
     var img = document.querySelector('.view img'), row = $('.row1'), head = $('.camh'); if (!img || !img.naturalWidth || !row || !head) return;
     var availH = row.clientHeight - 20 - head.offsetHeight - 8, w = Math.round(availH * img.naturalWidth / img.naturalHeight) + 24;
     w = Math.max(260, Math.min(w, Math.round(window.innerWidth * 0.55)));
@@ -192,12 +217,13 @@ svg.arrows path.flow { fill: none; stroke: var(--accent); stroke-width: 2.4; str
   function fit() {
     fitCam();
     Array.prototype.forEach.call(document.querySelectorAll('.pshot'), function (box) {
-      var ph = box.querySelector('.photo'), w = Math.floor(Math.min(box.clientWidth, box.clientHeight * 2.28)); if (w < 50) return;
+      var ph = box.querySelector('.photo'), w = Math.floor(narrow.matches ? box.clientWidth : Math.min(box.clientWidth, box.clientHeight * 2.28)); if (w < 50) return;
       ph.style.width = w + 'px'; ph.style.height = Math.round(w / 2.28) + 'px';
     });
   }
   /* dua panah: dari agregator ke tiap layar iklan */
   function arrows() {
+    if (narrow.matches) return;
     var agg = $('#agg').getBoundingClientRect(), svg = $('#arrows'), html = '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0a6c8b" stroke="none" style="animation:none"/></marker></defs>';
     [['#scStandee', 70], ['#scWide', agg.width * 0.78]].forEach(function (x) {
       var r = $(x[0]).getBoundingClientRect(), x0 = agg.left + x[1], y0 = agg.bottom + 1, x1 = r.left + r.width / 2, y1 = r.top - 3, ym = y0 + (y1 - y0) / 2, rd = 9, sg = x1 < x0 ? -1 : 1, d;
