@@ -71,7 +71,7 @@ sudo -u smartsign .venv/bin/python -m smartsign.fetch_models
 
 ## 7. Kirim klip uji dan video iklan dari laptop
 
-Folder `samples/` dan `ads/` tidak ada di GitHub: klipnya berlisensi stok dan iklannya milik merek. Jalankan perintah berikut **dari laptop** yang punya folder itu, yaitu laptop Dhea untuk `ads/`:
+Folder `samples/` dan `ads/` tidak ada di GitHub: klipnya berlisensi stok dan iklannya milik merek. Siapkan dulu di laptop: `samples/` sudah ada bila demo pernah dijalankan, dan `ads/` bisa diunduh sekali dengan `pip install yt-dlp` lalu `python -m smartsign.fetch_ads` (22 video, sekitar 140 MB). Lalu kirim dari laptop:
 
 ```bash
 # di SERVER: siapkan folder tujuan
