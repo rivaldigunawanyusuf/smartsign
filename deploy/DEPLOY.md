@@ -112,7 +112,18 @@ sudo -u smartsign .venv/bin/pip install --no-cache-dir -r requirements.txt
 sudo -u smartsign .venv/bin/python -m smartsign.fetch_models      # sekitar 350 MB
 ```
 
-## 7. Kirim klip uji dan video iklan dari laptop
+## 7. Klip uji dan video iklan
+
+**Tanpa SSH dari laptop (cara paling mudah):** unduh langsung di VPS dengan satu baris:
+
+```bash
+cd /var/www/smartsign && sudo -u smartsign git pull -q && sudo -u smartsign .venv/bin/python -m smartsign.fetch_samples && sudo -u smartsign .venv/bin/pip install -q --no-cache-dir yt-dlp && (sudo -u smartsign .venv/bin/python -m smartsign.fetch_ads || echo "Sebagian iklan gagal diunduh"); ls samples ads
+```
+
+`fetch_samples` mengunduh klip Pexels dan menyusun `demo-reel.mp4`. Adegan lorong kosong memakai bingkai gelap karena klip `mall-kosong` hanya ada di laptop. YouTube kadang memblokir IP server cloud; bila iklan gagal diunduh, sistem tetap berjalan dan layar menampilkan halaman SmartSign.
+
+**Dengan SSH dari laptop:** salin dari laptop dengan rsync seperti di bawah.
+
 
 `samples/` dan `ads/` tidak ada di GitHub. Di **VPS**, izinkan user SSH kamu menulis sementara:
 
