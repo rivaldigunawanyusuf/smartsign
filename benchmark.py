@@ -46,6 +46,9 @@ SKENARIO = {
     "kelompok-laki-laki-di-mal": "Olahraga",         # tiga laki-laki berjalan bersama
     "lorong-mal-dewasa-muda": "Umum",                # kerumunan dewasa campuran tanpa sinyal khusus: jangan menargetkan
     "mall-kosong": "MATI",                           # mal kosong: layar harus dimatikan (hemat energi)
+    "keluarga-balita-di-taman": "Anak",              # Mixkit 33176, luar ruang
+    "keluarga-dari-belakang": "Anak",                # Mixkit 33729, luar ruang, wajah tidak terlihat
+    "dua-pria-berjalan": "Olahraga",                 # Mixkit 34222, dua laki-laki dari belakang
 }
 
 

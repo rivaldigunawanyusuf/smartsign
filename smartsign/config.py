@@ -47,6 +47,9 @@ MK = "https://assets.mixkit.co/videos/{0}/{0}-720.mp4"
 SAMPLES = {
     "rombongan-perempuan-belanja": MK.format(23412),   # tiga perempuan dewasa di toko pakaian -> Perhiasan
     "pasangan-belanja-natal": MK.format(46530),        # satu laki-laki dan satu perempuan -> Pasangan
+    "keluarga-balita-di-taman": MK.format(33176),      # orang tua menuntun balita, menghadap kamera -> Anak
+    "keluarga-dari-belakang": MK.format(33729),        # orang tua dan balita dari belakang -> Anak
+    "dua-pria-berjalan": MK.format(34222),             # dua laki-laki dewasa berjalan bersama -> Olahraga
 }
 
 # Port bawaan (tiap instance punya port web lokalnya sendiri)
