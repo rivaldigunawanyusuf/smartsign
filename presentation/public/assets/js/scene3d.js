@@ -17,12 +17,12 @@
     const v = (n) => cs.getPropertyValue(n).trim();
     C = { accent: v("--accent"), green: v("--green"), amber: v("--amber"), rose: v("--rose"), violet: v("--violet"), text: v("--text"),
       muted: v("--muted"), line: v("--line"), panel: v("--panel"), panel2: v("--panel-2"), deck: v("--deck"), bad: v("--bad"),
-      light: document.documentElement.dataset.scheme === "light" };
+      light: document.documentElement.dataset.scheme !== "dark" };
     // tema terang: aksen teks berwarna gelap (oker, hijau tua) terlalu berat sebagai isi objek 3D, jadi isinya memakai nada tengah
-    if (C.light) Object.assign(C, { accent: "#d9a91c", green: "#7fa35e", amber: "#d27a2c", rose: "#c77890", violet: "#7d93c8" });
-    C.body = C.light ? "#a69d90" : "#6e665b";
-    C.dark = C.light ? "#2b2722" : "#0e0c0a";
-    C.metal = C.light ? "#c4bcae" : "#4a443c";
+    if (C.light) Object.assign(C, { accent: "#c4563d", green: "#8a9f69", amber: "#c29148", rose: "#b57389", violet: "#7590b0" });
+    C.body = C.light ? "#a19d95" : "#6c6963";
+    C.dark = C.light ? "#2a2927" : "#0e0e0d";
+    C.metal = C.light ? "#bdb9b0" : "#4a4844";
   }
 
   function hexToRgb(h) {
@@ -139,7 +139,7 @@
   function camera(x, y, z, o) {
     o = o || {};
     line([x, 0, z], [x, y, z], C.metal, { width: 3, alpha: 0.9 });
-    box(x, y, z, 0.8, 0.42, 0.42, C.light ? "#ece6dc" : "#d8d0c3", { label: o.label || "CCTV", labelColor: o.labelColor });
+    box(x, y, z, 0.8, 0.42, 0.42, C.light ? "#e9e6df" : "#d6d3cc", { label: o.label || "CCTV", labelColor: o.labelColor });
     box(x + 0.48, y + 0.1, z, 0.18, 0.22, 0.24, C.dark);
     dot([x + 0.58, y + 0.21, z], C.rose, 3);
   }
@@ -322,14 +322,14 @@
 
   SCENES.results = (t) => {
     floor(4.5, 1, -1.5, 1.5);
-    const r = [["Keluarga", 89, C.amber], ["Perempuan", 100, C.rose], ["Pasangan", 100, C.violet], ["Ramai", 100, C.accent], ["Dewasa", 100, C.accent], ["Kosong", 88, C.green]];
+    const r = [["Perempuan", 100, C.rose], ["Pasangan", 100, C.violet], ["Anak", 100, C.amber], ["Pria", 100, C.violet], ["Ramai", 100, C.accent], ["Kosong", 88, C.green]];
     r.forEach((v, i) => {
       const grow = Math.max(0, Math.min(1, t * 0.9 - i * 0.12));
       const x = -3.2 + i * 1.28;
       box(x, 0, 0, 0.9, (v[1] / 100) * 5.2 * grow + 0.03, 0.9, v[2], { label: grow >= 1 ? `${v[1]}%` : null, labelColor: v[2] });
       label([x, -0.1, 0.9], v[0], C.muted, "tiny");
     });
-    label([0, 5.1, 0], "94% dari 90 keputusan", C.text);
+    label([0, 5.1, 0], "96% dari 74 keputusan", C.text);
   };
 
   SCENES.demo = (t) => SCENES.cover(t);
@@ -391,7 +391,7 @@
         ctx.beginPath(); ctx.moveTo(it.a[0], it.a[1]); ctx.lineTo(it.b[0], it.b[1]); ctx.stroke(); ctx.restore();
       } else {
         ctx.save();
-        if (it.glow) { ctx.shadowColor = it.color; ctx.shadowBlur = 12; }
+        
         ctx.fillStyle = it.color; ctx.beginPath(); ctx.arc(it.p[0], it.p[1], Math.max(1, it.r), 0, Math.PI * 2); ctx.fill(); ctx.restore();
       }
     }
@@ -405,7 +405,7 @@
     ctx.font = `${tiny ? 500 : 600} ${tiny ? 11 : 12.5}px "Plus Jakarta Sans", system-ui, sans-serif`;
     const w = ctx.measureText(L.text).width + (tiny ? 10 : 16), h = tiny ? 18 : 23;
     const x = L.p[0] - w / 2, y = L.p[1] - h;
-    ctx.fillStyle = C.light ? "rgba(255,253,248,0.95)" : "rgba(18,16,13,0.9)";
+    ctx.fillStyle = C.light ? "rgba(255,255,255,0.96)" : "rgba(23,23,22,0.92)";
     ctx.strokeStyle = L.color; ctx.lineWidth = tiny ? 0.8 : 1.2;
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(x, y, w, h, 6); else ctx.rect(x, y, w, h);

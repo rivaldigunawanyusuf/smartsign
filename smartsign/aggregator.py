@@ -90,6 +90,19 @@ class Aggregator:
             if "=" in part:
                 k, v = part.split("=")
                 self.watts[k.strip()] = float(v)
+        # Kontrak tayang: brand yang membayar jatah tayang tetap mendapat N tayangan per jam selama layar menyala,
+        # walaupun audiens yang terbaca tidak cocok. Jatah dihitung dari laporan "sedang tayang" layar (bukti tayang).
+        self.contract = {}
+        for part in (getattr(a, "contracts", "") or "").split(","):
+            if "=" in part:
+                k, v = part.split("=")
+                if k.strip() in self.ad:
+                    self.contract[k.strip()] = float(v)
+        self.on_s = 0.0          # detik layar menyala (bukan mode hemat energi): dasar perhitungan jatah
+        self.plays = {}          # id iklan -> jumlah tayang terlapor
+        self.slot = None         # (id layar, id iklan) slot kontrak yang sedang disisipkan
+        self.last_rep = {}       # id layar -> (iklan, waktu) laporan terakhir, untuk membuang laporan ganda
+        self.pop_path = os.path.join(config.ROOT, "reports", "proof-of-play.csv")
         self.hub = Hub()
         self.bus = Bus("aggregator", config.T_AGG_STATUS, host=a.mqtt_host, port=a.mqtt_port)
 
@@ -145,8 +158,73 @@ class Aggregator:
         self.feed_hub.publish(ev)
 
     def on_playing(self, topic, msg):
+        sid, ad = topic.split("/")[2], msg.get("ad")
+        now = time.time()
         with self.lock:
-            self.playing[topic.split("/")[2]] = msg.get("ad")
+            self.playing[sid] = ad
+            last = self.last_rep.get(sid)
+            self.last_rep[sid] = (ad, now)
+            if ad and last and last[0] == ad and now - last[1] < 3:
+                return   # laporan ganda (mis. layar yang sama terbuka di dua tab): satu tayangan dihitung sekali
+            if ad:
+                self.plays[ad] = self.plays.get(ad, 0) + 1
+                if self.slot and self.slot == (sid, ad):
+                    self.slot = None    # slot kontrak terpenuhi: tayangan sudah terlapor oleh layar
+        if ad:
+            self.log_play(sid, ad)
+
+    def log_play(self, sid, ad):
+        """Bukti tayang untuk pengiklan: satu baris per tayangan (waktu, layar, iklan, kontrak atau bukan)."""
+        try:
+            os.makedirs(os.path.dirname(self.pop_path), exist_ok=True)
+            new = not os.path.exists(self.pop_path)
+            with open(self.pop_path, "a", encoding="utf8") as f:
+                if new:
+                    f.write("waktu,layar,iklan,brand,kontrak\n")
+                f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')},{sid},{ad},{self.ad.get(ad, {}).get('brand', ad)},{'ya' if ad in self.contract else 'tidak'}\n")
+        except OSError as e:
+            print(f"[aggregator] bukti tayang gagal ditulis: {e}", flush=True)
+
+    def pacing(self):
+        """Status tiap kontrak: jatah yang seharusnya sudah tayang (dari lama layar menyala) dibanding tayangan terlapor."""
+        out = []
+        for ad, rate in self.contract.items():
+            exp = rate * self.on_s / 3600.0
+            out.append({"id": ad, "brand": self.ad[ad]["brand"], "cat": self.ad[ad]["cat"], "rate": rate,
+                        "played": self.plays.get(ad, 0), "expected": round(exp, 2), "deficit": round(exp - self.plays.get(ad, 0), 2)})
+        return out
+
+    def guarantee(self, decisions):
+        """Sisipkan satu iklan kontrak yang tertinggal ke salah satu layar. Saat konteks netral (iklan umum) cukup tertinggal
+        satu tayangan; saat iklan bertarget sedang berjalan baru dipaksa bila tertinggal dua tayangan."""
+        if not self.contract or not decisions:
+            return decisions
+        on = {sid: d for sid, d in decisions.items() if d["mode"] != "off"}
+        if not on:
+            return decisions
+        if self.slot and self.slot[0] in on and self.playing.get(self.slot[0]) != self.slot[1]:
+            sid, ad = self.slot
+        else:
+            self.slot = None
+            now_playing = set(self.playing.values())   # iklan kontrak yang sedang tayang di layar mana pun tidak disisipkan lagi
+            behind = sorted((p for p in self.pacing() if p["deficit"] >= 1 and p["id"] not in now_playing), key=lambda p: -p["deficit"])
+            if not behind:
+                return decisions
+            p = behind[0]
+            neutral = all(d["mode"] in ("umum", "general") for d in on.values())
+            if not neutral and p["deficit"] < 2:
+                return decisions
+            sid = next((s for s, d in on.items() if self.playing.get(s) not in self.contract), next(iter(on)))
+            ad = p["id"]
+            self.slot = (sid, ad)
+        d = dict(decisions[sid])
+        rest = [x for x in d["queue"] if x != ad]
+        rate = self.contract[ad]
+        d.update({"mode": "audience" if d["mode"] == "general" else d["mode"], "ad": ad, "queue": [ad] + rest, "guaranteed": ad,
+                  "why": f"Slot kontrak: {self.ad[ad]['brand']} dijamin {rate:g} tayang/jam, sudah {self.plays.get(ad, 0)} tayang"})
+        out = dict(decisions)
+        out[sid] = d
+        return out
 
     def on_status(self, topic, msg):
         with self.lock:
@@ -383,9 +461,12 @@ class Aggregator:
     def command_for(self, sid, d, q):
         fmt = self.screens[sid]
         cmd = {"screen": sid, "format": fmt, "ts": int(time.time() * 1000), "mode": d["mode"], "cat": d["cat"], "why": d["why"],
-               "ad": None, "video": None, "queue": [], "rotate": d["mode"] == "umum", "immediate": self.immediate}
+               "ad": None, "video": None, "queue": [], "rotate": d["mode"] == "umum" and not d.get("guaranteed"), "immediate": self.immediate}
         if q:
             cmd["queue"] = [self.item(i, fmt) for i in q["ids"]]
+            for it in cmd["queue"]:
+                if it["ad"]["id"] in self.contract:
+                    it["guaranteed"] = True   # layar tidak memotong iklan kontrak di tengah tayang
             cmd["ad"], cmd["video"] = cmd["queue"][0]["ad"], cmd["queue"][0]["video"]
         return cmd
 
@@ -394,6 +475,7 @@ class Aggregator:
         with self.lock:
             m = self.merged()
             decisions, catalog = self.decide(m)
+            decisions = self.guarantee(decisions)
             aud = self.describe(self.ema["n"], self.ema["c"], self.ema["g"], self.ema["grp"], self.ema["pair"], self.ema["fam"]) if self.ema and m["fresh"] else self.describe(m["n"], m["counts"], m["gen"], m["grp"], m["pair"], m["fam"])
             now = time.time()
             nodes = []
@@ -416,9 +498,11 @@ class Aggregator:
         for sid, d in decisions.items():
             if d["mode"] == "off":
                 self.off_s[sid] = self.off_s.get(sid, 0.0) + dt   # layar mati: hitung detik hemat energi
+        if any(d["mode"] != "off" for d in decisions.values()):
+            self.on_s += dt
         for sid, d in decisions.items():
             q = {"ids": d["queue"]} if d["mode"] in ("audience", "umum") else None
-            key = (d["mode"], tuple(q["ids"]) if q else (), self.immediate)
+            key = (d["mode"], tuple(q["ids"]) if q else (), self.immediate, d.get("guaranteed"))
             old = self.cmd.get(sid)
             if old is None or old["key"] != key or now_ms - old["ts"] > 10000:
                 cmd = self.command_for(sid, d, q)
@@ -429,7 +513,8 @@ class Aggregator:
                                   "settings": {"immediate": self.immediate},
                  "energy": {"off_s": {k: round(v, 1) for k, v in self.off_s.items()}, "watts": self.watts,
                             "saved_wh": round(sum(v / 3600.0 * self.watts.get(k, 200.0) for k, v in self.off_s.items()), 3)},
-                 "screens": {sid: {"mode": d["mode"], "ad": d["ad"], "cat": d["cat"], "why": d["why"], "top": d["top"], "queue": d["queue"], "playing": self.playing.get(sid)} for sid, d in decisions.items()}}
+                 "contracts": self.pacing(),
+                 "screens": {sid: {"mode": d["mode"], "ad": d["ad"], "cat": d["cat"], "why": d["why"], "top": d["top"], "queue": d["queue"], "playing": self.playing.get(sid), "guaranteed": d.get("guaranteed")} for sid, d in decisions.items()}}
         self.bus.publish(config.T_AGG_STATE, state, qos=0, retain=True)
         self.hub.publish(state)
 
@@ -479,6 +564,7 @@ def main():
     p.add_argument("--mixed", choices=["idle", "rotate"], default="idle", help="audiens campuran: idle = konten umum tanpa iklan; rotate = semua brand bergantian")
     p.add_argument("--empty-after", type=float, default=6.0, help="detik mal kosong sebelum layar dimatikan")
     p.add_argument("--watts", default="", help="daya layar hasil ukur (watt), mis. standee=95,wide=210; bawaan: asumsi 150/350 W")
+    p.add_argument("--contracts", default="", help="jatah tayang berbayar per jam, mis. kidzania=6,pandora=4 (tetap tayang walau audiens tidak cocok)")
     p.add_argument("--bind", default="127.0.0.1", help="alamat halaman pemantau; 0.0.0.0 agar bisa dibuka dari perangkat lain di jaringan")
     p.add_argument("--mqtt-host", default=config.MQTT_HOST)
     p.add_argument("--mqtt-port", type=int, default=config.MQTT_PORT)

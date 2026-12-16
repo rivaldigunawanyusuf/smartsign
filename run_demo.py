@@ -52,6 +52,7 @@ def main():
     p.add_argument("--cam-b", default="kosong", help="sumber kamera B (kosong = tanpa orang)")
     p.add_argument("--two-cams", action="store_true", help="aktifkan kamera B juga (default: satu CCTV)")
     p.add_argument("--lan", action="store_true", help="halaman layar dan pemantau bisa dibuka dari HP/tablet/TV di Wi-Fi yang sama; pratinjau kamera tetap lokal")
+    p.add_argument("--contracts", default="", help="jatah tayang berbayar per jam, mis. kidzania=6 (bukti tayang di reports/proof-of-play.csv)")
     p.add_argument("--watts", default="", help="daya layar hasil ukur, mis. standee=95,wide=210 (bawaan: asumsi 150/350 W)")
     a = p.parse_args()
     py = sys.executable
@@ -83,7 +84,7 @@ def main():
         print("Broker MQTT gagal start.")
         stop_all()
     bind = ["--bind", "0.0.0.0"] if a.lan else []
-    start("aggregator", "smartsign.aggregator", "--cams", "cam-a=8811,cam-b=8812" if a.two_cams else "cam-a=8811", "--watts", a.watts, *bind)
+    start("aggregator", "smartsign.aggregator", "--cams", "cam-a=8811,cam-b=8812" if a.two_cams else "cam-a=8811", "--watts", a.watts, "--contracts", a.contracts, *bind)
     start("standee", "smartsign.screen_node", "--id", "standee", "--format", "portrait", "--port", "8821", *bind)
     start("wide", "smartsign.screen_node", "--id", "wide", "--format", "landscape", "--port", "8822", *bind)
     start("cam-a", "smartsign.camera_node", "--id", "cam-a", "--source", a.cam_a, "--port", "8811")

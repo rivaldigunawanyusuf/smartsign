@@ -11,7 +11,7 @@
 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-:root { --bg: #ece8e0; --surface: #fff; --surface-2: #f2eee6; --ink: #1b1814; --muted: #59534a; --line: #dcd5c8; --accent: #7d5a00; --ok: #3d6a28; --bad: #b3261e;
+:root { --bg: #e4e1da; --surface: #fff; --surface-2: #f7f5f0; --ink: #141414; --muted: #4a4843; --line: #dad6cd; --accent: #a8321e; --ok: #3e5226; --bad: #8e2a19;
   --font-body: "Inter", system-ui, sans-serif; --font-head: "Space Grotesk", "Inter", sans-serif; --font-mono: "JetBrains Mono", ui-monospace, monospace; color-scheme: light; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -20,6 +20,7 @@ body { background: var(--bg); color: var(--ink); font: 13px/1.4 var(--font-body)
 .app { height: 100vh; display: grid; grid-template-rows: auto minmax(262px, 38vh) 46px minmax(0, 1fr); padding: 8px 14px 12px; }
 .top { display: flex; align-items: center; justify-content: space-between; position: relative; padding-bottom: 6px; }
 h1 { font: 700 20px/1.1 var(--font-head); margin: 0; }
+h1 .team { display: block; margin-top: 3px; font: 600 11px/1.2 var(--font-mono, ui-monospace, monospace); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted, #5a5852); }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .muted { color: var(--muted); } .mono { font-family: var(--font-mono); font-size: 11px; }
 .row1 { display: grid; grid-template-columns: 440px 64px minmax(0, 1fr); min-height: 0; }
@@ -39,13 +40,13 @@ h1 { font: 700 20px/1.1 var(--font-head); margin: 0; }
 .menu { position: absolute; right: 0; top: 38px; z-index: 20; width: 300px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(40, 30, 15, 0.14); padding: 12px 14px; }
 .menu .mh { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 8px; }
 .opt { display: flex; align-items: center; gap: 12px; cursor: pointer; } .opt .tx { flex: 1; font-size: 13px; line-height: 1.35; } .opt .tx small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
-.sw { position: relative; flex: none; width: 40px; height: 22px; border-radius: 999px; background: #cfc6b8; transition: background 0.15s; }
+.sw { position: relative; flex: none; width: 40px; height: 22px; border-radius: 999px; background: #cdc8bd; transition: background 0.15s; }
 .sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.15s; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
-.opt input { display: none; } .opt input:checked + .sw { background: #4d7a31; } .opt input:checked + .sw::after { transform: translateX(18px); }
+.opt input { display: none; } .opt input:checked + .sw { background: #4d6630; } .opt input:checked + .sw::after { transform: translateX(18px); }
 
 /* CCTV */
 .camh { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-.cctvico { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #f6efd9; border: 1px solid #e6d6a8; }
+.cctvico { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #f3efe8; border: 1px solid #ddd6ca; }
 .camt { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; } .camt b { font: 700 16px var(--font-head); letter-spacing: 0.04em; }
 .srcsel { appearance: none; -webkit-appearance: none; cursor: pointer; width: max-content; max-width: 100%; margin-top: 3px; font: 500 12px var(--font-body); color: inherit; padding: 3px 30px 3px 9px; border: 1px solid var(--line); border-radius: 8px;
   background-color: var(--surface-2); background-repeat: no-repeat; background-position: right 10px center; background-size: 11px 7px;
@@ -54,7 +55,7 @@ h1 { font: 700 20px/1.1 var(--font-head); margin: 0; }
 .view img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .ov { position: absolute; z-index: 2; font: 600 11px var(--font-mono); color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; letter-spacing: 0.04em; pointer-events: none; }
 .ov.tl { left: 8px; top: 6px; display: flex; align-items: center; gap: 5px; } .ov.tr { right: 8px; top: 6px; } .ov.bl { left: 8px; bottom: 6px; } .ov.br { right: 8px; bottom: 6px; opacity: 0.7; }
-.rec { width: 9px; height: 9px; border-radius: 50%; background: #d64532; animation: recb 1.2s infinite; } @keyframes recb { 50% { opacity: 0.15; } }
+.rec { width: 9px; height: 9px; border-radius: 50%; background: #a8321e; animation: recb 1.2s infinite; } @keyframes recb { 50% { opacity: 0.15; } }
 .mini { display: flex; gap: 22px; margin-top: 7px; } .mini .l { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); } .mini .v { font: 700 14px var(--font-head); }
 .lostpill { font-size: 11px; font-weight: 600; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--bad); color: var(--bad); margin-left: auto; }
 
@@ -63,11 +64,13 @@ h1 { font: 700 20px/1.1 var(--font-head); margin: 0; }
 .agg-h { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
 .agg-h b { font: 700 15px var(--font-head); }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.chip { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: #f4ecd4; color: #5c4300; }
-.eco { font-size: 11.5px; font-weight: 600; color: #3d6a28; background: #eef3e6; border: 1px solid #c9d9b8; border-radius: 999px; padding: 2px 10px; margin-left: auto; display: inline-flex; align-items: center; gap: 5px; }
+.chip { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: #f3efe8; color: #7e2414; }
+.eco { font-size: 11.5px; font-weight: 600; color: #3e5226; background: #eef0e9; border: 1px solid #cfd6c3; border-radius: 999px; padding: 2px 10px; margin-left: auto; display: inline-flex; align-items: center; gap: 5px; }
 .eco svg { width: 13px; height: 13px; }
+.pc { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+.pc b { font-weight: 600; } .pc .mono { color: var(--muted); } .pc.late .mono { color: #8e2a19; }
 .aggstate { font-size: 12px; font-weight: 600; color: var(--ok); }
-.tech { font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; color: #5c4300; background: #faf6ea; border: 1px solid #e6d9b5; border-radius: 999px; padding: 2px 10px; }
+.tech { font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; color: #7e2414; background: #ffffff; border: 1px solid #ddd6ca; border-radius: 999px; padding: 2px 10px; }
 .agg-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.05fr 1fr 1.05fr; gap: 16px; }
 .agg-body > div { min-height: 0; min-width: 0; }
 .agg-body > div:not(.hist) { overflow-y: auto; }   /* layar pendek: isi tetap di dalam kartu */
@@ -86,16 +89,16 @@ h1 { font: 700 20px/1.1 var(--font-head); margin: 0; }
 .pill { font-size: 11px; font-weight: 600; padding: 1px 9px; border-radius: 999px; border: 1px solid currentColor; }
 .pill.acc { color: var(--accent); } .pill.mute { color: var(--muted); }
 .nowp { margin-left: auto; display: inline-flex; align-items: center; }
-.now { font-size: 12px; font-weight: 600; padding: 0 12px; height: 24px; display: inline-flex; align-items: center; border-radius: 999px; background: #7d5a00; color: #fff; }
-.now.eco2 { background: #4d7a31; } .now.eco2 svg { width: 14px; height: 14px; margin-right: 6px; } .now.eco2 svg * { stroke: #fff; } .now.eco2 svg path:nth-of-type(1) { fill: #fff; } .now.eco2 svg path:nth-of-type(2) { stroke: #4d7a31; }
+.now { font-size: 12px; font-weight: 600; padding: 0 12px; height: 24px; display: inline-flex; align-items: center; border-radius: 999px; background: #a8321e; color: #fff; }
+.now.eco2 { background: #4d6630; } .now.eco2 svg { width: 14px; height: 14px; margin-right: 6px; } .now.eco2 svg * { stroke: #fff; } .now.eco2 svg path:nth-of-type(1) { fill: #fff; } .now.eco2 svg path:nth-of-type(2) { stroke: #4d6630; }
 .pbody { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .pshot { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center; }
 .photo { position: relative; border-radius: 9px; overflow: hidden; background: #111; flex: none; }   /* ukuran diatur JS: rasio 2,28 yang sama untuk kedua foto */
 .photo > .pi { position: relative; }
 .pi > img { display: block; width: 100%; height: auto; filter: brightness(40%); }
-.vid { position: absolute; overflow: hidden; background: #000; box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.45); }
+.vid { position: absolute; overflow: hidden; background: #000;  }
 .vid iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
-.vid::after { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 38%); pointer-events: none; }
+.vid::after { content: none; position: absolute; inset: 0; background: linear-gradient(120deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 38%); pointer-events: none; }
 .why { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 18px; margin-top: 5px; }
 svg.arrows { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 5; overflow: visible; }
 svg.arrows path.flow { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-dasharray: 6 8; animation: dashh 0.9s linear infinite; }
@@ -127,7 +130,7 @@ svg.arrows path.flow { fill: none; stroke: var(--accent); stroke-width: 2.4; str
 <body>
 <div class="app">
   <div class="top">
-    <h1>SmartSign Demo</h1>
+    <h1>SmartSign Demo <span class="team">Tim Edge of Earth · BINUS University</span></h1>
     <button class="kebab" id="kebab" title="Pengaturan" aria-label="Pengaturan"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
     <div class="menu" id="menu" hidden><div class="mh">Pengaturan</div>
       <label class="opt"><span class="tx">Ganti iklan langsung<small id="optHint"></small></span><input type="checkbox" id="optImm" checked><span class="sw"></span></label>
@@ -150,7 +153,7 @@ svg.arrows path.flow { fill: none; stroke: var(--accent); stroke-width: 2.4; str
           <div class="sh">Usia dewasa (dari wajah)</div><div id="bCage"></div>
           <div class="muted" style="font-size:11.5px;margin-top:5px" id="pairLine"></div>
         </div>
-        <div class="hist"><div class="sh" style="margin-top:0">Riwayat keputusan</div><div class="scroll" id="chg"><span class="muted">Belum ada perubahan.</span></div></div>
+        <div class="hist"><div id="popBox" hidden><div class="sh" style="margin-top:0">Kontrak tayang (bukti tayang)</div><div id="pop"></div></div><div class="sh" id="histH" style="margin-top:0">Riwayat keputusan</div><div class="scroll" id="chg"><span class="muted">Belum ada perubahan.</span></div></div>
       </div>
     </div>
   </div>
@@ -170,10 +173,10 @@ svg.arrows path.flow { fill: none; stroke: var(--accent); stroke-width: 2.4; str
     /* langsung di port 8800: http://host:PORT; di balik nginx (deploy): /svc/PORT */
     svc = function (port) { return location.port === '8800' ? 'http://' + host + ':' + port : '/svc/' + port; };
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  var ECO_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="#a9cf86" stroke-width="3"/><path d="M46 17C30 17 19 25 19 38c0 3 .8 5.600 2.200 7.600L16 51l3 1.400 4.900-5.400C26 48.400 28.600 49 31 49c13 0 17-13 15-32z" fill="#a9cf86"/><path d="M24 43c4-9 10-14 18-18" fill="none" stroke="#1f2a14" stroke-width="2.200" stroke-linecap="round"/></svg>';
-  var CCTV_SVG = '<svg viewBox="0 0 64 64" width="38" height="38" aria-hidden="true"><path d="M6 8h6v48H6z" fill="#6e665b"/><path d="M12 22h12v6H12z" fill="#6e665b"/><g transform="rotate(14 40 30)"><rect x="22" y="18" width="34" height="18" rx="4" fill="#7d5a00"/><rect x="50" y="21" width="10" height="12" rx="2" fill="#5c4300"/><circle cx="58" cy="27" r="4.6" fill="#2b2416" stroke="#f2c230" stroke-width="1.6"/><circle cx="58" cy="27" r="1.6" fill="#f2c230"/><rect x="26" y="14" width="26" height="5" rx="2" fill="#5c4300"/><circle cx="29" cy="27" r="2" fill="#d64532"/></g></svg>';
-  var AGE = ['c', 't', 'a', 's'], AGE_NAME = { c: 'Anak (<10)', t: 'Remaja (10-19)', a: 'Dewasa (20-59)', s: 'Lansia (60+)' }, AGE_COLOR = { c: '#c2721f', t: '#b0506f', a: '#3c5499', s: '#4f7f3a' };
-  var GRPN = [['couple', 'Pasangan', '#6a5a9c'], ['family', 'Keluarga', '#c2721f'], ['women', 'Teman perempuan', '#b0506f'], ['men', 'Teman laki-laki', '#4d5d6c'], ['group', 'Rombongan', '#8a7a62'], ['solo', 'Sendirian', '#b5ad9f']];
+  var ECO_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="#b7c4a3" stroke-width="3"/><path d="M46 17C30 17 19 25 19 38c0 3 .8 5.600 2.200 7.600L16 51l3 1.400 4.900-5.400C26 48.400 28.600 49 31 49c13 0 17-13 15-32z" fill="#b7c4a3"/><path d="M24 43c4-9 10-14 18-18" fill="none" stroke="#1f2a14" stroke-width="2.200" stroke-linecap="round"/></svg>';
+  var CCTV_SVG = '<svg viewBox="0 0 64 64" width="38" height="38" aria-hidden="true"><path d="M6 8h6v48H6z" fill="#5a5852"/><path d="M12 22h12v6H12z" fill="#5a5852"/><g transform="rotate(14 40 30)"><rect x="22" y="18" width="34" height="18" rx="4" fill="#a8321e"/><rect x="50" y="21" width="10" height="12" rx="2" fill="#7e2414"/><circle cx="58" cy="27" r="4.6" fill="#141414" stroke="#a8321e" stroke-width="1.6"/><circle cx="58" cy="27" r="1.6" fill="#a8321e"/><rect x="26" y="14" width="26" height="5" rx="2" fill="#7e2414"/><circle cx="29" cy="27" r="2" fill="#a8321e"/></g></svg>';
+  var AGE = ['c', 't', 'a', 's'], AGE_NAME = { c: 'Anak (<10)', t: 'Remaja (10-19)', a: 'Dewasa (20-59)', s: 'Lansia (60+)' }, AGE_COLOR = { c: '#8a5a12', t: '#8e3e57', a: '#3d5878', s: '#4d6630' };
+  var GRPN = [['couple', 'Pasangan', '#5e5478'], ['family', 'Keluarga', '#8a5a12'], ['women', 'Teman perempuan', '#8e3e57'], ['men', 'Teman laki-laki', '#4a5866'], ['group', 'Rombongan', '#6f6c65'], ['solo', 'Sendirian', '#a9a59d']];
   var CFG = null, CAMP = {}, camId = null, hist = [], prev = {}, SCREENS = { standee: { fr: '#vidP', md: '#mdP', now: '#nowP', why: '#whyP', card: '#scStandee' }, wide: { fr: '#vidL', md: '#mdL', now: '#nowL', why: '#whyL', card: '#scWide' } };
   function nameOf(id) { return CAMP[id] ? CAMP[id].name : 'Konten umum'; }
   function bar(l, v, tot, col) { return '<div class="bk"><span>' + l + '</span><span class="tr"><span style="width:' + (tot ? Math.min(100, v / tot * 100) : 0) + '%;background:' + col + '"></span></span><span class="mono">' + v + '</span></div>'; }
@@ -224,7 +227,7 @@ svg.arrows path.flow { fill: none; stroke: var(--accent); stroke-width: 2.4; str
   /* dua panah: dari agregator ke tiap layar iklan */
   function arrows() {
     if (narrow.matches) return;
-    var agg = $('#agg').getBoundingClientRect(), svg = $('#arrows'), html = '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7d5a00" stroke="none" style="animation:none"/></marker></defs>';
+    var agg = $('#agg').getBoundingClientRect(), svg = $('#arrows'), html = '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#a8321e" stroke="none" style="animation:none"/></marker></defs>';
     [['#scStandee', 70], ['#scWide', agg.width * 0.78]].forEach(function (x) {
       var r = $(x[0]).getBoundingClientRect(), x0 = agg.left + x[1], y0 = agg.bottom + 1, x1 = r.left + r.width / 2, y1 = r.top - 3, ym = y0 + (y1 - y0) / 2, rd = 9, sg = x1 < x0 ? -1 : 1, d;
       if (Math.abs(x1 - x0) < 2 * rd) d = 'M' + x0 + ' ' + y0 + ' L' + x1 + ' ' + y1;
@@ -246,9 +249,9 @@ svg.arrows path.flow { fill: none; stroke: var(--accent); stroke-width: 2.4; str
     for (k in grp) ng += grp[k] || 0;
     var na = (cage.y || 0) + (cage.m || 0) + (cage.o || 0);
     $('#bAge').innerHTML = AGE.map(function (g) { return bar(AGE_NAME[g], st.counts[g] || 0, st.n, AGE_COLOR[g]); }).join('');
-    $('#bGen').innerHTML = bar('Perempuan', st.gen.f, st.n, '#b0506f') + bar('Laki-laki', st.gen.m, st.n, '#4d5d6c');
+    $('#bGen').innerHTML = bar('Perempuan', st.gen.f, st.n, '#8e3e57') + bar('Laki-laki', st.gen.m, st.n, '#4a5866');
     $('#bGrp').innerHTML = GRPN.map(function (g) { return bar(g[1], Math.round((grp[g[0]] || 0) * 10) / 10, ng, g[2]); }).join('');
-    $('#bCage').innerHTML = bar('Muda (<30)', cage.y || 0, na, '#3c5499') + bar('Matang (30-49)', cage.m || 0, na, '#4f7f3a') + bar('Senior (50+)', cage.o || 0, na, '#6a5a9c');
+    $('#bCage').innerHTML = bar('Muda (<30)', cage.y || 0, na, '#3d5878') + bar('Matang (30-49)', cage.m || 0, na, '#4d6630') + bar('Senior (50+)', cage.o || 0, na, '#5e5478');
     $('#pairLine').textContent = 'Usia pasangan: muda ' + (pair.y || 0) + ' · dewasa ' + (pair.m || 0) + ' · senior ' + (pair.o || 0);
     // bukti teknis MQTT (target proposal: median latensi < 2 dtk, pengiriman >= 95%, nol gambar)
     var mq = st.mqtt, tech = $('#tech');
@@ -258,6 +261,10 @@ svg.arrows path.flow { fill: none; stroke: var(--accent); stroke-width: 2.4; str
     for (key in (en.off_s || {})) { offTot += en.off_s[key]; offMax = Math.max(offMax, en.off_s[key]); }
     var eco = $('#eco'); eco.hidden = !(offTot > 0);
     if (offTot > 0) eco.innerHTML = ECO_SVG + 'Hemat energi: ' + Math.floor(offMax / 60) + ':' + String(Math.floor(offMax % 60)).padStart(2, '0') + ' · ± ' + (en.saved_wh < 1 ? en.saved_wh.toFixed(2) : en.saved_wh.toFixed(1)) + ' Wh (estimasi)';
+    // kontrak tayang: jatah berbayar dibanding tayangan yang dilaporkan layar
+    var ct = st.contracts || [];
+    $('#popBox').hidden = !ct.length; $('#histH').style.marginTop = ct.length ? '' : '0';
+    $('#pop').innerHTML = ct.map(function (c) { return '<div class="pc' + (c.deficit >= 1 ? ' late' : '') + '"><b>' + esc(c.brand) + '</b><span class="mono">' + c.played + ' tayang · target ' + Math.floor(c.expected) + ' · ' + c.rate + '/jam</span></div>'; }).join('');
     // layar
     var changes = {}, chgCat = '';
     Object.keys(st.screens).forEach(function (sid) {
@@ -265,7 +272,7 @@ svg.arrows path.flow { fill: none; stroke: var(--accent); stroke-width: 2.4; str
       if (p && p.key !== key2) { changes[sid] = nameOf((s.queue || [])[0]); chgCat = s.cat || chgCat; }
       prev[sid] = { key: key2 };
       if (!ui) return;
-      $(ui.md).innerHTML = s.mode === 'off' ? '' : '<span class="pill ' + (s.mode === 'audience' ? 'acc' : 'mute') + '">' + (st.state === 'none' ? 'Menunggu kamera' : s.mode === 'audience' ? 'Berbasis audiens' : 'Konten umum') + '</span>';
+      $(ui.md).innerHTML = s.mode === 'off' ? '' : '<span class="pill ' + (s.mode === 'audience' || s.guaranteed ? 'acc' : 'mute') + '">' + (st.state === 'none' ? 'Menunggu kamera' : s.guaranteed ? 'Slot kontrak' : s.mode === 'audience' ? 'Berbasis audiens' : 'Konten umum') + '</span>';
       var np = (s.mode === 'audience' || s.mode === 'umum') ? (s.playing || s.ad) : null;
       $(ui.now).innerHTML = s.mode === 'off' ? '<span class="now eco2">' + ECO_SVG + 'Eco mode</span>' : np ? '<span class="now">' + esc(nameOf(np)) + '</span>' : '';
       $(ui.why).textContent = s.why || ''; $(ui.why).title = s.why || '';

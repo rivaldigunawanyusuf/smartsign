@@ -100,11 +100,11 @@
   document.addEventListener("fullscreenchange", () => { $("#fs").textContent = document.fullscreenElement ? "Keluar layar penuh" : "Layar penuh"; fit(); });
 
   const themeBtn = $("#theme");
-  function syncTheme() { themeBtn.textContent = document.documentElement.dataset.scheme === "light" ? "Tema gelap" : "Tema terang"; }
+  function syncTheme() { themeBtn.textContent = document.documentElement.dataset.scheme === "dark" ? "Tema terang" : "Tema gelap"; }
   themeBtn.addEventListener("click", () => {
-    const next = document.documentElement.dataset.scheme === "light" ? "dark" : "light";
+    const next = document.documentElement.dataset.scheme === "dark" ? "light" : "dark";
     document.documentElement.dataset.scheme = next;
-    try { localStorage.setItem("ss-scheme", next); } catch (e) {}
+    try { localStorage.setItem("ss-scheme-v2", next); } catch (e) {}
     syncTheme();
     window.Scene3D && window.Scene3D.refreshTheme();
   });

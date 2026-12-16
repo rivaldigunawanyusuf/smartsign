@@ -87,7 +87,7 @@ sudo chown -R smartsign:smartsign /opt/smartsign
 
 Kalau login SSH bukan `root`, ganti `root@` dengan nama user kamu dan jalankan dulu `sudo chown -R $USER /opt/smartsign/samples /opt/smartsign/ads` di server.
 
-Kalau tidak sempat menyalin `samples/`, klip `pasangan-belanja-natal` dan `rombongan-perempuan-belanja` akan diunduh otomatis dari Mixkit saat pertama dipakai. Klip `mall-kosong` harus disalin dari laptop.
+Kalau tidak sempat menyalin `samples/`, klip uji Pexels (misalnya `pasangan-stasiun` dan `rombongan-perempuan`) akan diunduh otomatis saat pertama dipakai. Klip `mall-kosong` harus disalin dari laptop.
 
 Video iklan juga bisa diunduh langsung di server (`pip install yt-dlp` lalu `python -m smartsign.fetch_ads`), tetapi YouTube sering memblokir IP server cloud. Menyalin dari laptop lebih pasti.
 
@@ -101,7 +101,7 @@ sudo -u smartsign .venv/bin/python preflight.py
 Semua baris harus `OK`. Baris kecepatan yang ditandai `??` di server tanpa GPU masih wajar. Lalu uji sebentar:
 
 ```bash
-sudo -u smartsign .venv/bin/python run_demo.py --cam-a pasangan-belanja-natal
+sudo -u smartsign .venv/bin/python run_demo.py --cam-a pasangan-stasiun
 # tunggu sampai muncul "perintah baru: ...", lalu tekan Ctrl+C
 ```
 

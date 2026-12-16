@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="dark light">
   <script>
-    try { const s = localStorage.getItem("ss-scheme"); if (s) document.documentElement.dataset.scheme = s; } catch (e) {}
+    try { const s = localStorage.getItem("ss-scheme-v2"); if (s) document.documentElement.dataset.scheme = s; } catch (e) {}
     // pilih tata letak sebelum render pertama supaya tidak berkedip (aturan sama dengan fit() di app.js)
     if (innerWidth < 1100 || Math.min(innerWidth / 1640, innerHeight / 930) < 0.62) document.documentElement.classList.add("fluid");
   </script>
-  <meta name="theme-color" content="#151311">
+  <meta name="theme-color" content="#f7f5f0">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="/assets/icons/icon.svg">
   <link rel="apple-touch-icon" href="/assets/icons/icon-192.png">
@@ -89,7 +89,7 @@
           </section>
 
           <!-- 4. Tanpa IoT baru -->
-          <section class="slide" data-scene="existing" data-speaker="Rivaldi" data-title="Infrastruktur yang sudah terpasang" data-caption="Hijau: perangkat yang sudah ada di mal. Kuning: satu-satunya tambahan kami, lapisan perangkat lunak AI dan kontrak MQTT." aria-label="Slide 4: Tanpa perangkat IoT baru">
+          <section class="slide" data-scene="existing" data-speaker="Rivaldi" data-title="Infrastruktur yang sudah terpasang" data-caption="Hijau: perangkat yang sudah ada di mal. Merah bata: satu-satunya tambahan kami, lapisan perangkat lunak AI dan kontrak MQTT." aria-label="Slide 4: Tanpa perangkat IoT baru">
             <span class="eyebrow">Posisi kami</span>
             <h2>Kami tidak menambah perangkat IoT. <span class="hl">IoT-nya sudah terpasang.</span></h2>
             <p class="lead small">Yang belum ada adalah kecerdasan yang menghubungkannya tanpa melanggar privasi. Itu yang kami bangun.</p>
@@ -220,9 +220,9 @@
           </section>
 
           <!-- 10. Hasil uji -->
-          <section class="slide" data-scene="results" data-speaker="Naufal" data-title="Kesesuaian keputusan per klip uji" data-caption="Tinggi batang = persentase keputusan yang sesuai harapan. Data kecil: gambaran awal, bukan klaim akurasi." aria-label="Slide 10: Hasil uji">
+          <section class="slide" data-scene="results" data-speaker="Naufal" data-title="Kesesuaian keputusan per klip uji" data-caption="Tinggi batang = persentase keputusan yang sesuai harapan, klip Pexels berlisensi. Data kecil: gambaran awal, bukan klaim akurasi." aria-label="Slide 10: Hasil uji">
             <span class="eyebrow">Hasil pengujian (benchmark.py, jam virtual)</span>
-            <h2>94% dari 90 keputusan sesuai harapan, dan bisa direproduksi</h2>
+            <h2>96% dari 74 keputusan sesuai harapan, pada klip berlisensi jelas</h2>
             <div class="tabs" role="tablist" aria-label="Tampilan hasil">
               <button role="tab" aria-selected="true" data-tab="t-clip">Per klip</button>
               <button role="tab" aria-selected="false" data-tab="t-tech">Transport dan privasi</button>
@@ -232,12 +232,13 @@
               <table class="res">
                 <thead><tr><th>Klip uji</th><th>Harapan</th><th class="r">Keputusan</th><th class="r">Sesuai</th><th>Stabil benar sejak</th></tr></thead>
                 <tbody>
-                  <tr><td>keluarga-dua-anak-di-mal</td><td>Anak</td><td class="r mono">18</td><td class="r mono">89%</td><td>dtk 21 dari 23</td></tr>
-                  <tr><td>rombongan-perempuan-belanja</td><td>Perhiasan</td><td class="r mono">16</td><td class="r mono">100%</td><td>dtk 2 dari 20 <span class="chip ok">direproduksi</span></td></tr>
-                  <tr><td>pasangan-belanja-natal</td><td>Pasangan</td><td class="r mono">14</td><td class="r mono">100%</td><td>dtk 2 dari 19 <span class="chip ok">direproduksi</span></td></tr>
-                  <tr><td>jalur-pertokoan-ramai-keluarga</td><td>Umum</td><td class="r mono">9</td><td class="r mono">100%</td><td>dtk 2 dari 13</td></tr>
-                  <tr><td>lorong-mal-dewasa-muda</td><td>Umum</td><td class="r mono">8</td><td class="r mono">100%</td><td>dtk 2 dari 12</td></tr>
-                  <tr><td>mall-kosong</td><td>Layar mati</td><td class="r mono">25</td><td class="r mono">88%</td><td>dtk 8 dari 30 <span class="chip ok">direproduksi</span></td></tr>
+                  <tr><td>rombongan-perempuan</td><td>Perhiasan</td><td class="r mono">4</td><td class="r mono">100%</td><td>dtk 5 dari 8</td></tr>
+                  <tr><td>pasangan-stasiun</td><td>Pasangan</td><td class="r mono">6</td><td class="r mono">100%</td><td>dtk 2 dari 10</td></tr>
+                  <tr><td>pasangan-muda</td><td>Pasangan</td><td class="r mono">6</td><td class="r mono">100%</td><td>dtk 2 dari 11</td></tr>
+                  <tr><td>keluarga-dengan-anak</td><td>Anak</td><td class="r mono">6</td><td class="r mono">100%</td><td>dtk 2 dari 10</td></tr>
+                  <tr><td>dua-pria</td><td>Olahraga</td><td class="r mono">6</td><td class="r mono">100%</td><td>dtk 2 dari 10</td></tr>
+                  <tr><td>kerumunan-mal (2 klip)</td><td>Umum</td><td class="r mono">21</td><td class="r mono">100%</td><td>dtk 2</td></tr>
+                  <tr><td>mall-kosong</td><td>Layar mati</td><td class="r mono">25</td><td class="r mono">88%</td><td>dtk 8 dari 30</td></tr>
                 </tbody>
               </table>
             </div>
@@ -251,9 +252,10 @@
             </div>
             <div class="tabpanel" id="t-read" role="tabpanel" hidden>
               <ul class="plain">
-                <li>3 keputusan "salah" pada klip mal kosong adalah <b>masa tunggu 6 detik yang memang dirancang</b> sebelum layar mati.</li>
-                <li>Hanya 7 sampai 25 keputusan per klip, dan label dibuat tim yang juga menyetel aturan. Tahap lanjut: klip yang belum pernah dilihat dan penilai independen.</li>
-                <li>Klip adalah video stok, bukan sudut CCTV asli. Benchmark kini mengeluarkan confusion matrix dan precision, recall, F1 per kelas.</li>
+                <li>Semua klip dari Pexels (boleh dipakai komersial). Proposal memakai klip stok lama: 94% dari 90 keputusan.</li>
+                <li><b>10 dari 19 kandidat klip lolos.</b> Yang gagal kebanyakan anak dari jarak jauh, sudut dari atas, dan kerumunan padat. Itu batas model yang kami akui, bukan disembunyikan.</li>
+                <li>3 keputusan "salah" pada mal kosong adalah masa tunggu 6 detik yang memang dirancang sebelum layar mati.</li>
+                <li>Data kecil dan label dari tim. Tahap lanjut: rekaman CCTV asli dengan izin dan penilai independen.</li>
               </ul>
             </div>
           </section>
@@ -263,14 +265,15 @@
             <span class="eyebrow">Demo langsung · progres sejak Tahap 1</span>
             <h2>Sekarang kita lihat sistemnya bekerja</h2>
             <ol class="steps">
-              <li><b>Lima audiens, satu putaran</b><span>perempuan, pasangan, keluarga, kelompok pria: iklan berganti sendiri beserta alasannya</span></li>
+              <li><b>Lima audiens, satu putaran</b><span>perempuan, pasangan, keluarga, kelompok pria, kerumunan: iklan berganti sendiri beserta alasannya</span></li>
+              <li><b>Slot kontrak</b><span>iklan berbayar tetap mendapat jatah tayang per jam, tercatat sebagai bukti tayang</span></li>
               <li><b>Lorong kosong</b><span>Eco mode di akhir putaran, detik mati dan Wh tercatat</span></li>
               <li><b>Cabut kamera</b><span>Last Will MQTT, layar jatuh ke iklan umum</span></li>
               <li><b>Audit privasi</b><span>sadap semua topik: 0 gambar</span></li>
               <li><b>HP sebagai layar</b><span>perangkat yang sudah ada menjadi node layar</span></li>
             </ol>
             <div class="cmds">
-              <div class="cmd"><code>python run_demo.py --cam-a demo-reel --lan</code><button type="button" class="copy" data-copy="python run_demo.py --cam-a demo-reel --lan">Salin</button></div>
+              <div class="cmd"><code>python run_demo.py --cam-a demo-reel --lan --contracts garuda=90</code><button type="button" class="copy" data-copy="python run_demo.py --cam-a demo-reel --lan --contracts garuda=90">Salin</button></div>
               <div class="cmd"><code>python -m smartsign.privacy_audit --seconds 20</code><button type="button" class="copy" data-copy="python -m smartsign.privacy_audit --seconds 20">Salin</button></div>
               <div class="cmd"><code>pkill -9 -f "camera_node --id cam-a"</code><button type="button" class="copy" data-copy='pkill -9 -f "camera_node --id cam-a"'>Salin</button></div>
             </div>
@@ -283,16 +286,17 @@
 
           <!-- 12. Keterbatasan dan pengembangan -->
           <section class="slide" data-scene="roadmap" data-speaker="Rivaldi" data-title="Tiga tahap pengembangan" data-caption="Setiap anak tangga dibangun di atas kontrak MQTT yang sama, jadi perangkat lama tidak perlu diubah." aria-label="Slide 12: Keterbatasan dan pengembangan">
-            <span class="eyebrow">Keterbatasan yang kami akui, dan langkah berikutnya</span>
-            <h2>Jujur soal batas, jelas soal arah</h2>
+            <span class="eyebrow">Catatan juri, keterbatasan, dan langkah berikutnya</span>
+            <h2>Catatan juri sudah kami jawab di kode</h2>
             <div class="two">
               <div>
-                <h3 class="sub">Keterbatasan</h3>
+                <h3 class="sub">Catatan juri dan tindakan kami</h3>
                 <ul class="plain">
-                  <li>CCTV mal dipasang tinggi: wajah kecil. Tanpa wajah, sistem tetap menghitung dari tubuh dan jatuh ke iklan umum.</li>
-                  <li>Data uji 6 klip, label tim. Belum ada penilai independen.</li>
-                  <li>Energi masih dari asumsi daya, belum diukur.</li>
-                  <li>Penilaian dampak pelindungan data (Pasal 34 UU PDP) wajib sebelum instalasi nyata.</li>
+                  <li><b>Iklan berbayar tetap tayang.</b> Jatah per jam (<code>--contracts</code>) disisipkan saat konteks netral, dipaksa bila tertinggal 2 tayang, tidak dipotong di tengah, dan setiap tayangan tercatat di <code>proof-of-play.csv</code>.</li>
+                  <li><b>Klip uji berlisensi jelas.</b> Semua klip kini dari Pexels (boleh dipakai komersial), dan hasil uji dihitung ulang.</li>
+                  <li><b>Kamera fisik dan cahaya nyata.</b> Webcam laptop masuk pipeline yang sama (<code>--cam-a 0</code>); tahap berikutnya rekaman CCTV asli dengan izin.</li>
+                  <li><b>Bias usia dan gender.</b> Galat model lebih besar pada anak, lansia, dan cahaya redup. Mitigasi: ambang keyakinan, keputusan dari rata-rata 6 detik, jatuh ke iklan umum, dan audit galat per kelompok.</li>
+                  <li><b>Energi.</b> <code>--watts</code> menerima hasil ukur watt meter; angka slide 9 masih asumsi.</li>
                 </ul>
               </div>
               <div>
@@ -333,7 +337,7 @@
           <div class="nav-tools">
           <button type="button" class="btn ghost mono" id="timer" aria-pressed="false" title="Stopwatch 12 menit (tombol T)">12:00</button>
           <button type="button" class="btn ghost" id="pause3d" aria-pressed="false">Jeda 3D</button>
-          <button type="button" class="btn ghost" id="theme">Tema terang</button>
+          <button type="button" class="btn ghost" id="theme">Tema gelap</button>
           <button type="button" class="btn ghost" id="fs" title="Layar penuh (tombol F)">Layar penuh</button>
           </div>
           <button type="button" class="btn primary" id="next" aria-label="Slide berikutnya">Selanjutnya<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>

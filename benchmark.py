@@ -38,17 +38,14 @@ cam_mod.time = agg_mod.time = JAM
 
 # klip -> jenis iklan yang diharapkan. Ground truth dibuat manual dari isi klip.
 SKENARIO = {
-    "keluarga-dua-anak-di-mal": "Anak",              # dua anak bergandengan dengan orang tua
-    "ayah-anak-berjalan-di-mal": "Anak",             # ayah menuntun anak kecil
-    "rombongan-perempuan-belanja": "Perhiasan",      # tiga perempuan dewasa
-    "pasangan-belanja-natal": "Pasangan",            # satu laki-laki dan satu perempuan
-    "jalur-pertokoan-ramai-keluarga": "Umum",        # kerumunan padat: tanpa sinyal yang jelas, iklan umum
-    "kelompok-laki-laki-di-mal": "Olahraga",         # tiga laki-laki berjalan bersama
-    "lorong-mal-dewasa-muda": "Umum",                # kerumunan dewasa campuran tanpa sinyal khusus: jangan menargetkan
-    "mall-kosong": "MATI",                           # mal kosong: layar harus dimatikan (hemat energi)
-    "keluarga-balita-di-taman": "Anak",              # Mixkit 33176, luar ruang
-    "keluarga-dari-belakang": "Anak",                # Mixkit 33729, luar ruang, wajah tidak terlihat
-    "dua-pria-berjalan": "Olahraga",                 # Mixkit 34222, dua laki-laki dari belakang
+    "rombongan-perempuan": "Perhiasan",      # Pexels 9872555, tiga perempuan dewasa
+    "pasangan-stasiun": "Pasangan",          # Pexels 13931633, menghadap kamera
+    "pasangan-muda": "Pasangan",             # Pexels 5174176
+    "keluarga-dengan-anak": "Anak",          # Pexels 6300822, orang tua bersama anak
+    "dua-pria": "Olahraga",                  # Pexels 5545117, dua laki-laki dewasa
+    "kerumunan-mal": "Umum",                 # Pexels 4750056, kerumunan campuran: jangan menargetkan
+    "kerumunan-mal-2": "Umum",               # Pexels 4750083
+    "mall-kosong": "MATI",                   # mal kosong: layar harus dimatikan (hemat energi)
 }
 
 

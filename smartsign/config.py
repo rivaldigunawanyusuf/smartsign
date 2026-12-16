@@ -40,16 +40,17 @@ def load_catalog():
         return json.load(f)
 
 
-# Klip contoh pengganti rekaman CCTV (stok video Mixkit, lisensi gratis). Diunduh sekali ke folder samples/.
-MK = "https://assets.mixkit.co/videos/{0}/{0}-720.mp4"
-# Hanya klip yang isinya sudah dicek ulang. Mixkit 25516 (dulu "lorong-mal-dewasa-muda") ternyata mengunduh timelapse
-# eskalator dari atas, sehingga 0 orang terdeteksi; klip itu kini harus ditaruh manual di samples/.
+# Klip uji pengganti rekaman CCTV: stok video Pexels (Pexels License: boleh dipakai gratis, termasuk komersial, tanpa atribusi).
+# Diunduh sekali ke samples/. Tiap klip sudah dicek dengan benchmark.py; sumber dan lisensi dicatat di samples/LICENSES.md.
+PX = "https://videos.pexels.com/video-files/{0}/{0}-hd_{1}fps.mp4"
 SAMPLES = {
-    "rombongan-perempuan-belanja": MK.format(23412),   # tiga perempuan dewasa di toko pakaian -> Perhiasan
-    "pasangan-belanja-natal": MK.format(46530),        # satu laki-laki dan satu perempuan -> Pasangan
-    "keluarga-balita-di-taman": MK.format(33176),      # orang tua menuntun balita, menghadap kamera -> Anak
-    "keluarga-dari-belakang": MK.format(33729),        # orang tua dan balita dari belakang -> Anak
-    "dua-pria-berjalan": MK.format(34222),             # dua laki-laki dewasa berjalan bersama -> Olahraga
+    "rombongan-perempuan": PX.format(9872555, "1280_720_24"),    # tiga perempuan dewasa -> Perhiasan
+    "pasangan-stasiun": PX.format(13931633, "720_1280_24"),      # laki-laki dan perempuan menghadap kamera -> Pasangan
+    "pasangan-muda": PX.format(5174176, "1280_720_50"),          # pasangan muda -> Pasangan
+    "keluarga-dengan-anak": PX.format(6300822, "1280_720_25"),   # orang tua bersama anak -> Anak
+    "dua-pria": PX.format(5545117, "720_1280_30"),               # dua laki-laki dewasa -> Olahraga
+    "kerumunan-mal": PX.format(4750056, "1280_720_25"),          # kerumunan campuran di mal -> Umum
+    "kerumunan-mal-2": PX.format(4750083, "1280_720_25"),        # kerumunan campuran di mal -> Umum
 }
 
 # Port bawaan (tiap instance punya port web lokalnya sendiri)

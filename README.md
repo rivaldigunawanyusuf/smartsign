@@ -101,8 +101,8 @@ Skrip ini mengunduh ke folder `models/`: YOLOv8n (deteksi orang), FairFace ViT (
 Pilih satu sumber kamera:
 
 ```bash
-# a) Klip contoh: diunduh otomatis sekali ke folder samples/ (juga: pasangan-belanja-natal)
-python run_demo.py --cam-a rombongan-perempuan-belanja
+# a) Klip uji: diunduh otomatis sekali ke folder samples/ (daftar dan lisensinya di bawah)
+python run_demo.py --cam-a rombongan-perempuan
 
 # b) Tanpa video apa pun: kamera "kosong", untuk melihat Eco mode (layar mati)
 python run_demo.py --cam-a kosong
@@ -156,8 +156,38 @@ Untuk produksi, broker demo dapat diganti Mosquitto atau EMQX.
 
 ```bash
 python benchmark.py                 # semua skenario
-python benchmark.py pasangan-belanja-natal
+python benchmark.py pasangan-stasiun
 ```
+
+### Klip uji dan lisensinya
+
+Semua klip uji yang diunduh otomatis berasal dari Pexels dan memakai [Pexels License](https://www.pexels.com/license/): boleh dipakai gratis, termasuk untuk keperluan komersial, dan boleh diubah. Klip hanya dipakai sebagai pengganti rekaman CCTV untuk menguji sistem, tidak dijual ulang dan tidak ditampilkan sebagai iklan.
+
+| Nama di `samples/` | Pexels ID | Isi | Harapan |
+|---|---|---|---|
+| `rombongan-perempuan` | [9872555](https://www.pexels.com/video/9872555/) | tiga perempuan dewasa | Perhiasan |
+| `pasangan-stasiun` | [13931633](https://www.pexels.com/video/13931633/) | laki-laki dan perempuan, menghadap kamera | Pasangan |
+| `pasangan-muda` | [5174176](https://www.pexels.com/video/5174176/) | pasangan muda | Pasangan |
+| `keluarga-dengan-anak` | [6300822](https://www.pexels.com/video/6300822/) | orang tua bersama anak | Anak |
+| `dua-pria` | [5545117](https://www.pexels.com/video/5545117/) | dua laki-laki dewasa | Olahraga |
+| `kerumunan-mal` | [4750056](https://www.pexels.com/video/4750056/) | kerumunan campuran di mal | Umum |
+| `kerumunan-mal-2` | [4750083](https://www.pexels.com/video/4750083/) | kerumunan campuran di mal | Umum |
+| `mall-kosong` | disiapkan manual | lorong mal tanpa orang | Layar mati |
+
+Video iklan di `ads/` adalah milik masing-masing merek, diunduh dari kanal resmi mereka, dan hanya dipakai untuk demonstrasi nonkomersial. Pemasangan nyata memakai materi iklan dari pengiklan yang membayar slot.
+
+### Jatah tayang iklan berbayar (bukti tayang)
+
+Pengiklan membayar slot tayang, jadi iklan mereka harus tetap tayang walaupun audiens yang terbaca tidak cocok. Opsi `--contracts` memberi jatah tayang per jam:
+
+```bash
+python run_demo.py --cam-a demo-reel --contracts garuda=90
+```
+
+- Jatah dihitung dari lama layar menyala (Eco mode tidak dihitung) dibanding tayangan yang benar-benar dilaporkan layar.
+- Saat konteks netral (iklan umum), iklan yang tertinggal satu tayang langsung disisipkan ke salah satu layar. Saat iklan bertarget sedang berjalan, iklan kontrak baru dipaksa masuk bila tertinggal dua tayang.
+- Iklan kontrak tidak dipotong di tengah tayang, juga saat pengaturan "ganti iklan langsung" hidup.
+- Setiap tayangan tercatat di `reports/proof-of-play.csv` (waktu, layar, iklan, brand, kontrak atau bukan) sebagai bukti untuk pengiklan. Status jatah tampil di dashboard `/compact`.
 
 ## Pembaruan menuju Final (17 Desember 2026)
 
@@ -176,7 +206,7 @@ Progres sejak video Tahap 1, sesuai rencana "perbaikan aturan" dan Tabel 6 propo
 
 Uji ketahanan saat demo (terminal kedua): `pkill -9 -f "camera_node --id cam-a"`. Dalam beberapa detik broker menerbitkan Last Will, agregator menandai kamera offline, dan kedua layar beralih ke konten umum.
 
-Perbaikan klip contoh: ID Mixkit 25516 yang dulu dipakai untuk `lorong-mal-dewasa-muda` ternyata mengunduh timelapse eskalator dari atas (0 orang terdeteksi). Unduhan otomatis kini memakai klip yang isinya sudah dicek; klip lain ditaruh manual di `samples/`.
+Klip uji: angka di proposal berasal dari klip stok lama. Klip itu kini diganti klip Pexels yang lisensinya jelas, dan hasil benchmark dihitung ulang dengan klip baru.
 
 ## Presentasi
 
@@ -198,5 +228,5 @@ Panduan langkah demi langkah untuk Ubuntu 22.04 (RAM 4 GB, disk 20 GB) ada di [`
 ## Lisensi dan atribusi
 
 - **Model**: YOLOv8n dari Ultralytics berlisensi **AGPL-3.0**. Paket InsightFace `buffalo_s` setahu kami hanya untuk riset non-komersial. Model usia FairFace ViT (`dima806/fairface_age_image_detection`) berlisensi Apache-2.0. Periksa ketentuan masing-masing sebelum penggunaan komersial.
-- **Klip contoh** dari situs video stok memiliki lisensi masing-masing (mis. Mixkit, Pexels) dan tidak disertakan di repositori.
+- **Klip uji** berasal dari Pexels (Pexels License) dan tidak disertakan di repositori; daftar dan sumbernya ada di bagian "Klip uji dan lisensinya".
 - **Iklan** yang ditampilkan di layar adalah milik masing-masing merek dan hanya dipakai untuk demonstrasi non-komersial.

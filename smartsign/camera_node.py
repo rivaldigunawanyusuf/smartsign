@@ -23,9 +23,10 @@ from .mqtt_util import Bus
 from .vision import AttrModel, BodyAge, FaceAgeModel, BodyTracker, FaceAnalyzer, PersonDetector, compose
 from .webserver import App, Frames, Hub
 
-# BGR, rona sama dengan legenda dashboard (terakota, rose, biru baja, sage) tetapi lebih terang agar terlihat di atas video
-COLORS = {"c": (59, 137, 224), "t": (163, 142, 216), "a": (216, 167, 147), "s": (116, 184, 147)}
+# BGR, rona sama dengan legenda dashboard (oker, rose, biru, hijau) tetapi lebih terang agar terlihat di atas video
+COLORS = {"c": (74, 148, 201), "t": (147, 122, 194), "a": (192, 156, 127), "s": (114, 173, 147)}
 LABEL_INK = (10, 19, 23)   # #17130a: teks gelap di atas label berwarna terang
+TEAM = "SmartSign | Tim Edge of Earth | BINUS University"
 NAMES = {"c": "Anak", "t": "Remaja", "a": "Dewasa", "s": "Lansia"}
 
 
@@ -47,7 +48,10 @@ def resolve_source(src):
     path = os.path.join(config.SAMPLES_DIR, name + ".mp4")
     if not os.path.exists(path):
         print(f"Mengunduh klip contoh '{src}' ...", flush=True)
-        urllib.request.urlretrieve(url, path)
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (SmartSign sample fetch)"})   # CDN stok menolak klien tanpa User-Agent
+        with urllib.request.urlopen(req, timeout=60) as r, open(path + ".part", "wb") as f:
+            f.write(r.read())
+        os.replace(path + ".part", path)
     return path
 
 
@@ -238,6 +242,10 @@ class CameraNode:
             (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)
             cv2.rectangle(img, (x1, max(0, y1 - th - 8)), (x1 + tw + 8, y1), COLORS[b], -1)
             cv2.putText(img, label, (x1 + 4, y1 - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.5, LABEL_INK, 1, cv2.LINE_AA)
+        h = img.shape[0]
+        (tw, th), _ = cv2.getTextSize(TEAM, cv2.FONT_HERSHEY_SIMPLEX, 0.45, 1)
+        cv2.rectangle(img, (0, h - th - 14), (tw + 16, h), (20, 20, 20), -1)
+        cv2.putText(img, TEAM, (8, h - 7), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (240, 245, 247), 1, cv2.LINE_AA)
         return img
 
     def run(self):

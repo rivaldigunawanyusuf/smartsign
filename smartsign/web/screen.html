@@ -13,21 +13,22 @@
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
   #stage { position: fixed; inset: 0; overflow: hidden; }
   #stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
-  #idle { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: #fff; background: linear-gradient(160deg, #7d5a00, #2b2416); }
+  #idle { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: #fff; background: #141414; border-top: 6px solid #a8321e; }
   #idle b { font-size: clamp(14px, 6vmin, 56px); letter-spacing: 0.02em; }
+  #idle small { display: block; margin-top: 1.6em; font-size: clamp(8px, 1.8vmin, 14px); letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.6; }
   #idle span { display: block; margin-top: 0.4em; font-size: clamp(10px, 2.6vmin, 22px); opacity: 0.85; }
   #cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 14px 10px; color: #fff; font-weight: 700; font-size: clamp(11px, 2.8vmin, 22px); background: linear-gradient(transparent, rgba(0, 0, 0, 0.7)); }
   body.embed #cap { display: none; }
   .flash { animation: flash 0.8s; }
   @keyframes flash { 0% { filter: brightness(2.2); } 100% { filter: brightness(1); } }
-  #conn { position: absolute; right: 8px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: #d9a43a; }
-  #conn.ok { background: #6f9a4f; }
+  #conn { position: absolute; right: 8px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: #a8321e; }
+  #conn.ok { background: #4d6630; }
   body.embed #conn { display: none; }
   body.off #conn { opacity: 0; }
 </style>
 </head>
 <body>
-<div id="stage"><div id="idle"><div><b>SmartSign</b><span>Menunggu perintah dari agregator</span></div></div></div>
+<div id="stage"><div id="idle"><div><b>SmartSign</b><span>Menunggu perintah dari agregator</span><small>Tim Edge of Earth · BINUS University</small></div></div></div>
 <div id="cap" hidden></div>
 <div id="conn" title="Koneksi ke node layar"></div>
 <script>
@@ -44,7 +45,7 @@
 
   function idle(text) {
     cur = null; stage.style.background = '#000';
-    stage.innerHTML = '<div id="idle"><div><b>SmartSign</b><span>' + text + '</span></div></div>'; cap.hidden = true;
+    stage.innerHTML = '<div id="idle"><div><b>SmartSign</b><span>' + text + '</span><small>Tim Edge of Earth · BINUS University</small></div></div>'; cap.hidden = true;
   }
 
   function start(item) {
@@ -64,7 +65,7 @@
       start(cmd.queue[(i + 1) % cmd.queue.length]); return;
     }
     if (next && cur && next.ad.id !== cur.ad.id) start(next);            // keputusan berubah: iklan baru
-    else { var v = vel(); if (v) { v.currentTime = 0; v.play().catch(function () {}); } }   // tetap iklan lama
+    else { var v = vel(); if (v) { v.currentTime = 0; v.play().catch(function () {}); fetch('playing?ad=' + encodeURIComponent(cur.ad.id)).catch(function () {}); } }   // tetap iklan lama, tetap dilaporkan sebagai tayangan
   }
 
   // Mode hemat energi: mal kosong -> layar benar-benar hitam, video dihentikan. (Di perangkat sungguhan: perintah daya ke layar, mis. HDMI-CEC.)
@@ -83,7 +84,7 @@
     cmd = c && c.ad ? c : (c ? cmd : null);
     if (!c) { idle('Menunggu perintah dari agregator'); return; }
     if (!cur) { var d = desired(); if (d) start(d); else idle('Konten umum'); }   // layar kosong: langsung tayang
-    else if (cmd && cmd.immediate && qchanged && cmd.queue && cmd.queue.length && !cmd.queue.some(function (x) { return x.ad.id === cur.ad.id; })) start(cmd.queue[0]);   // pengaturan "ganti langsung": jangan tunggu iklan selesai
+    else if (cmd && cmd.immediate && qchanged && cmd.queue && cmd.queue.length && !cur.guaranteed && !cmd.queue.some(function (x) { return x.ad.id === cur.ad.id; })) start(cmd.queue[0]);   // iklan kontrak tidak dipotong   // pengaturan "ganti langsung": jangan tunggu iklan selesai
   };
   es.onerror = function () { conn.className = ''; };
 })();
