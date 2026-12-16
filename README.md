@@ -178,6 +178,10 @@ Uji ketahanan saat demo (terminal kedua): `pkill -9 -f "camera_node --id cam-a"`
 
 Perbaikan klip contoh: ID Mixkit 25516 yang dulu dipakai untuk `lorong-mal-dewasa-muda` ternyata mengunduh timelapse eskalator dari atas (0 orang terdeteksi). Unduhan otomatis kini memakai klip yang isinya sudah dicek; klip lain ditaruh manual di `samples/`.
 
+## Presentasi
+
+Deck interaktif 3D untuk final ada di [`presentation/`](presentation/README.md): situs statis tanpa build step, bisa dijalankan lokal atau di-deploy ke Vercel (Root Directory `presentation`).
+
 ## Keterbatasan
 
 - Ini **prototipe** yang diuji pada klip video stok, bukan instalasi mal sungguhan. Sebagian klip bukan sudut CCTV asli.

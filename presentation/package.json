@@ -1,0 +1,10 @@
+{
+  "name": "smartsign-deck",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Presentasi interaktif 3D SmartSign AIoT untuk final BINUS Robotics Cup 2026",
+  "scripts": {
+    "dev": "python3 -m http.server 4173 -d public",
+    "start": "python3 -m http.server 4173 -d public"
+  }
+}
