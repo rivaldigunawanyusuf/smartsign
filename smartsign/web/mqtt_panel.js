@@ -3,25 +3,25 @@
    - Label topik di panah: berkedip tiap pesan lewat.
    Tidak punya logika keputusan: hanya menampilkan umpan /mqtt dari agregator. */
 (function () {
-  var KIND = { vector: ['Vektor audiens', '#2f80ed'], command: ['Perintah layar', '#14795a'], status: ['Status / Last Will', '#6b7d89'], playing: ['Iklan tayang', '#8b5cf6'], state: ['Keadaan agregator', '#b4410a'], lain: ['Lain', '#6b7d89'] };
+  var KIND = { vector: ['Vektor audiens', '#3c5499'], command: ['Perintah layar', '#3d6a28'], status: ['Status / Last Will', '#6e665b'], playing: ['Iklan tayang', '#6a5a9c'], state: ['Keadaan agregator', '#9c4a10'], lain: ['Lain', '#6e665b'] };
   var css = '' +
-    '#mq{position:fixed;top:0;right:0;bottom:0;width:410px;max-width:94vw;background:#fff;border-left:1px solid #d5dee5;box-shadow:-10px 0 30px rgba(15,40,55,.12);z-index:60;display:flex;flex-direction:column;transform:translateX(105%);transition:transform .2s;font:12px/1.4 Inter,system-ui,sans-serif;color:#12202b}' +
+    '#mq{position:fixed;top:0;right:0;bottom:0;width:410px;max-width:94vw;background:#fff;border-left:1px solid #dcd5c8;box-shadow:-10px 0 30px rgba(15,40,55,.12);z-index:60;display:flex;flex-direction:column;transform:translateX(105%);transition:transform .2s;font:12px/1.4 Inter,system-ui,sans-serif;color:#1b1814}' +
     '#mq.open{transform:none}' +
     '#mq .h{display:flex;align-items:center;gap:8px;padding:12px 14px 8px}#mq .h b{font:700 15px "Space Grotesk",Inter,sans-serif;flex:1}' +
-    '#mq .x{border:0;background:transparent;cursor:pointer;font-size:20px;line-height:1;color:#556677;width:28px;height:28px;border-radius:8px}#mq .x:hover{background:#e8eef2}' +
-    '#mq .priv{margin:0 14px 8px;padding:8px 10px;border-radius:10px;background:#e8f7ee;border:1px solid #b7e4c7;color:#14532d;font-size:11.5px}' +
+    '#mq .x{border:0;background:transparent;cursor:pointer;font-size:20px;line-height:1;color:#59534a;width:28px;height:28px;border-radius:8px}#mq .x:hover{background:#f2eee6}' +
+    '#mq .priv{margin:0 14px 8px;padding:8px 10px;border-radius:10px;background:#eef3e6;border:1px solid #c9d9b8;color:#2f4f1f;font-size:11.5px}' +
     '#mq .priv b{font-weight:700}' +
-    '#mq .st{display:flex;gap:16px;padding:0 14px 8px}#mq .st .l{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#556677}#mq .st .v{font:700 15px "Space Grotesk",Inter,sans-serif}' +
-    '#mq .lg{display:flex;flex-wrap:wrap;gap:4px 10px;padding:0 14px 8px;font-size:10.5px;color:#556677}#mq .lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}' +
-    '#mq .ls{flex:1;overflow-y:auto;padding:0 12px 12px;border-top:1px solid #d5dee5}' +
-    '#mq .r{margin-top:7px;padding:7px 9px;border:1px solid #d5dee5;border-left-width:4px;border-radius:9px;background:#fbfdfe}' +
-    '#mq .r.new{animation:mqn .9s}@keyframes mqn{from{background:#e1eff4}to{background:#fbfdfe}}' +
-    '#mq .r .a{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#mq .t{font:11px "JetBrains Mono",ui-monospace,monospace;color:#12202b;word-break:break-all}' +
-    '#mq .tm{font:10.5px "JetBrains Mono",ui-monospace,monospace;color:#556677}' +
-    '#mq .dir{font-weight:600}#mq .bd{font-size:10px;font-weight:700;padding:0 6px;border-radius:999px;background:#e8eef2;color:#33485a}#mq .bd.rt{background:#fff2d9;color:#8a5200}' +
-    '#mq .p{font:10.5px "JetBrains Mono",ui-monospace,monospace;color:#33485a;margin-top:3px;word-break:break-all;opacity:.9}' +
-    '.mql{position:fixed;z-index:40;transform:translate(-50%,-50%);font:600 10px "JetBrains Mono",ui-monospace,monospace;color:#0a516a;background:#fff;border:1px solid #0a6c8b;border-radius:999px;padding:1px 8px;white-space:nowrap;pointer-events:none;transition:background .15s,color .15s}' +
-    '.mql.f{background:#0a6c8b;color:#fff}.mql small{font-weight:500;opacity:.75;margin-left:4px}';
+    '#mq .st{display:flex;gap:16px;padding:0 14px 8px}#mq .st .l{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#59534a}#mq .st .v{font:700 15px "Space Grotesk",Inter,sans-serif}' +
+    '#mq .lg{display:flex;flex-wrap:wrap;gap:4px 10px;padding:0 14px 8px;font-size:10.5px;color:#59534a}#mq .lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}' +
+    '#mq .ls{flex:1;overflow-y:auto;padding:0 12px 12px;border-top:1px solid #dcd5c8}' +
+    '#mq .r{margin-top:7px;padding:7px 9px;border:1px solid #dcd5c8;border-left-width:4px;border-radius:9px;background:#fdfbf7}' +
+    '#mq .r.new{animation:mqn .9s}@keyframes mqn{from{background:#f4ecd4}to{background:#fdfbf7}}' +
+    '#mq .r .a{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#mq .t{font:11px "JetBrains Mono",ui-monospace,monospace;color:#1b1814;word-break:break-all}' +
+    '#mq .tm{font:10.5px "JetBrains Mono",ui-monospace,monospace;color:#59534a}' +
+    '#mq .dir{font-weight:600}#mq .bd{font-size:10px;font-weight:700;padding:0 6px;border-radius:999px;background:#f2eee6;color:#3d3832}#mq .bd.rt{background:#fbefd6;color:#7d5a00}' +
+    '#mq .p{font:10.5px "JetBrains Mono",ui-monospace,monospace;color:#3d3832;margin-top:3px;word-break:break-all;opacity:.9}' +
+    '.mql{position:fixed;z-index:40;transform:translate(-50%,-50%);font:600 10px "JetBrains Mono",ui-monospace,monospace;color:#5c4300;background:#fff;border:1px solid #7d5a00;border-radius:999px;padding:1px 8px;white-space:nowrap;pointer-events:none;transition:background .15s,color .15s}' +
+    '.mql.f{background:#7d5a00;color:#fff}.mql small{font-weight:500;opacity:.75;margin-left:4px}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   var drawer = document.createElement('div'); drawer.id = 'mq';

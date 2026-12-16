@@ -18,9 +18,9 @@
     C = { accent: v("--accent"), green: v("--green"), amber: v("--amber"), rose: v("--rose"), violet: v("--violet"), text: v("--text"),
       muted: v("--muted"), line: v("--line"), panel: v("--panel"), panel2: v("--panel-2"), deck: v("--deck"), bad: v("--bad"),
       light: document.documentElement.dataset.scheme === "light" };
-    C.body = C.light ? "#8aa0ad" : "#5d7380";
-    C.dark = C.light ? "#25333b" : "#0a1015";
-    C.metal = C.light ? "#b9c7cf" : "#33444f";
+    C.body = C.light ? "#a69d90" : "#6e665b";
+    C.dark = C.light ? "#2b2722" : "#0e0c0a";
+    C.metal = C.light ? "#c4bcae" : "#4a443c";
   }
 
   function hexToRgb(h) {
@@ -137,7 +137,7 @@
   function camera(x, y, z, o) {
     o = o || {};
     line([x, 0, z], [x, y, z], C.metal, { width: 3, alpha: 0.9 });
-    box(x, y, z, 0.8, 0.42, 0.42, C.light ? "#e7edf0" : "#cfd8dd", { label: o.label || "CCTV", labelColor: o.labelColor });
+    box(x, y, z, 0.8, 0.42, 0.42, C.light ? "#ece6dc" : "#d8d0c3", { label: o.label || "CCTV", labelColor: o.labelColor });
     box(x + 0.48, y + 0.1, z, 0.18, 0.22, 0.24, C.dark);
     dot([x + 0.58, y + 0.21, z], C.rose, 3);
   }
@@ -403,7 +403,7 @@
     ctx.font = `${tiny ? 500 : 600} ${tiny ? 11 : 12.5}px "Plus Jakarta Sans", system-ui, sans-serif`;
     const w = ctx.measureText(L.text).width + (tiny ? 10 : 16), h = tiny ? 18 : 23;
     const x = L.p[0] - w / 2, y = L.p[1] - h;
-    ctx.fillStyle = C.light ? "rgba(255,255,255,0.94)" : "rgba(8,14,19,0.88)";
+    ctx.fillStyle = C.light ? "rgba(255,253,248,0.95)" : "rgba(18,16,13,0.9)";
     ctx.strokeStyle = L.color; ctx.lineWidth = tiny ? 0.8 : 1.2;
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(x, y, w, h, 6); else ctx.rect(x, y, w, h);

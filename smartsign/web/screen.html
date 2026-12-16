@@ -13,15 +13,15 @@
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
   #stage { position: fixed; inset: 0; overflow: hidden; }
   #stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
-  #idle { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: #fff; background: linear-gradient(160deg, #0a6c8b, #0b3a4a); }
+  #idle { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: #fff; background: linear-gradient(160deg, #7d5a00, #2b2416); }
   #idle b { font-size: clamp(14px, 6vmin, 56px); letter-spacing: 0.02em; }
   #idle span { display: block; margin-top: 0.4em; font-size: clamp(10px, 2.6vmin, 22px); opacity: 0.85; }
   #cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 14px 10px; color: #fff; font-weight: 700; font-size: clamp(11px, 2.8vmin, 22px); background: linear-gradient(transparent, rgba(0, 0, 0, 0.7)); }
   body.embed #cap { display: none; }
   .flash { animation: flash 0.8s; }
   @keyframes flash { 0% { filter: brightness(2.2); } 100% { filter: brightness(1); } }
-  #conn { position: absolute; right: 8px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; }
-  #conn.ok { background: #22c55e; }
+  #conn { position: absolute; right: 8px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: #d9a43a; }
+  #conn.ok { background: #6f9a4f; }
   body.embed #conn { display: none; }
   body.off #conn { opacity: 0; }
 </style>
