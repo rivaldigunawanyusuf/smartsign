@@ -220,9 +220,9 @@
           </section>
 
           <!-- 10. Hasil uji -->
-          <section class="slide" data-scene="results" data-speaker="Naufal" data-title="Kesesuaian keputusan per klip uji" data-caption="Tinggi batang = persentase keputusan yang sesuai harapan, klip Pexels berlisensi. Data kecil: gambaran awal, bukan klaim akurasi." aria-label="Slide 10: Hasil uji">
+          <section class="slide" data-scene="results" data-speaker="Naufal" data-title="Kesesuaian keputusan per klip uji" data-caption="Tinggi batang = persentase keputusan yang sesuai harapan. Data kecil: gambaran awal, bukan klaim akurasi." aria-label="Slide 10: Hasil uji">
             <span class="eyebrow">Hasil pengujian (benchmark.py, jam virtual)</span>
-            <h2>96% dari 74 keputusan sesuai harapan, pada klip berlisensi jelas</h2>
+            <h2>94% dari 90 keputusan sesuai harapan, dan bisa direproduksi</h2>
             <div class="tabs" role="tablist" aria-label="Tampilan hasil">
               <button role="tab" aria-selected="true" data-tab="t-clip">Per klip</button>
               <button role="tab" aria-selected="false" data-tab="t-tech">Transport dan privasi</button>
@@ -232,13 +232,12 @@
               <table class="res">
                 <thead><tr><th>Klip uji</th><th>Harapan</th><th class="r">Keputusan</th><th class="r">Sesuai</th><th>Stabil benar sejak</th></tr></thead>
                 <tbody>
-                  <tr><td>rombongan-perempuan</td><td>Perhiasan</td><td class="r mono">4</td><td class="r mono">100%</td><td>dtk 5 dari 8</td></tr>
-                  <tr><td>pasangan-stasiun</td><td>Pasangan</td><td class="r mono">6</td><td class="r mono">100%</td><td>dtk 2 dari 10</td></tr>
-                  <tr><td>pasangan-muda</td><td>Pasangan</td><td class="r mono">6</td><td class="r mono">100%</td><td>dtk 2 dari 11</td></tr>
-                  <tr><td>keluarga-dengan-anak</td><td>Anak</td><td class="r mono">6</td><td class="r mono">100%</td><td>dtk 2 dari 10</td></tr>
-                  <tr><td>dua-pria</td><td>Olahraga</td><td class="r mono">6</td><td class="r mono">100%</td><td>dtk 2 dari 10</td></tr>
-                  <tr><td>kerumunan-mal (2 klip)</td><td>Umum</td><td class="r mono">21</td><td class="r mono">100%</td><td>dtk 2</td></tr>
-                  <tr><td>mall-kosong</td><td>Layar mati</td><td class="r mono">25</td><td class="r mono">88%</td><td>dtk 8 dari 30</td></tr>
+                  <tr><td>keluarga-dua-anak-di-mal</td><td>Anak</td><td class="r mono">18</td><td class="r mono">89%</td><td>dtk 21 dari 23</td></tr>
+                  <tr><td>rombongan-perempuan-belanja</td><td>Perhiasan</td><td class="r mono">16</td><td class="r mono">100%</td><td>dtk 2 dari 20 <span class="chip ok">direproduksi</span></td></tr>
+                  <tr><td>pasangan-belanja-natal</td><td>Pasangan</td><td class="r mono">14</td><td class="r mono">100%</td><td>dtk 2 dari 19 <span class="chip ok">direproduksi</span></td></tr>
+                  <tr><td>jalur-pertokoan-ramai-keluarga</td><td>Umum</td><td class="r mono">9</td><td class="r mono">100%</td><td>dtk 2 dari 13</td></tr>
+                  <tr><td>lorong-mal-dewasa-muda</td><td>Umum</td><td class="r mono">8</td><td class="r mono">100%</td><td>dtk 2 dari 12</td></tr>
+                  <tr><td>mall-kosong</td><td>Layar mati</td><td class="r mono">25</td><td class="r mono">88%</td><td>dtk 8 dari 30 <span class="chip ok">direproduksi</span></td></tr>
                 </tbody>
               </table>
             </div>
@@ -252,10 +251,9 @@
             </div>
             <div class="tabpanel" id="t-read" role="tabpanel" hidden>
               <ul class="plain">
-                <li>Semua klip dari Pexels (boleh dipakai komersial). Proposal memakai klip stok lama: 94% dari 90 keputusan.</li>
-                <li><b>10 dari 19 kandidat klip lolos.</b> Yang gagal kebanyakan anak dari jarak jauh, sudut dari atas, dan kerumunan padat. Itu batas model yang kami akui, bukan disembunyikan.</li>
-                <li>3 keputusan "salah" pada mal kosong adalah masa tunggu 6 detik yang memang dirancang sebelum layar mati.</li>
-                <li>Data kecil dan label dari tim. Tahap lanjut: rekaman CCTV asli dengan izin dan penilai independen.</li>
+                <li>3 keputusan "salah" pada klip mal kosong adalah <b>masa tunggu 6 detik yang memang dirancang</b> sebelum layar mati.</li>
+                <li>Hanya 7 sampai 25 keputusan per klip, dan label dibuat tim yang juga menyetel aturan. Tahap lanjut: klip yang belum pernah dilihat dan penilai independen.</li>
+                <li>Klip adalah video stok, bukan sudut CCTV asli. Benchmark kini mengeluarkan confusion matrix dan precision, recall, F1 per kelas.</li>
               </ul>
             </div>
           </section>
@@ -293,7 +291,7 @@
                 <h3 class="sub">Catatan juri dan tindakan kami</h3>
                 <ul class="plain">
                   <li><b>Iklan berbayar tetap tayang.</b> Jatah per jam (<code>--contracts</code>) disisipkan saat konteks netral, dipaksa bila tertinggal 2 tayang, tidak dipotong di tengah, dan setiap tayangan tercatat di <code>proof-of-play.csv</code>.</li>
-                  <li><b>Klip uji berlisensi jelas.</b> Semua klip kini dari Pexels (boleh dipakai komersial), dan hasil uji dihitung ulang.</li>
+                  <li><b>Klip berlisensi jelas.</b> Klip demo kini dari Pexels, yang boleh dipakai komersial.</li>
                   <li><b>Kamera fisik dan cahaya nyata.</b> Webcam laptop masuk pipeline yang sama (<code>--cam-a 0</code>); tahap berikutnya rekaman CCTV asli dengan izin.</li>
                   <li><b>Bias usia dan gender.</b> Galat model lebih besar pada anak, lansia, dan cahaya redup. Mitigasi: ambang keyakinan, keputusan dari rata-rata 6 detik, jatuh ke iklan umum, dan audit galat per kelompok.</li>
                   <li><b>Energi.</b> <code>--watts</code> menerima hasil ukur watt meter; angka slide 9 masih asumsi.</li>

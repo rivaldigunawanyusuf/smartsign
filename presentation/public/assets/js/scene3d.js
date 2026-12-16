@@ -359,14 +359,14 @@
 
   SCENES.results = (t) => {
     floor(5, 1, -1.5, 1.5);
-    const r = [["Perempuan", 100, C.rose], ["Pasangan", 100, C.violet], ["Anak", 100, C.amber], ["Pria", 100, C.violet], ["Ramai", 100, C.accent], ["Kosong", 88, C.green]];
+    const r = [["Keluarga", 89, C.amber], ["Perempuan", 100, C.rose], ["Pasangan", 100, C.violet], ["Ramai", 100, C.accent], ["Dewasa", 100, C.accent], ["Kosong", 88, C.green]];
     r.forEach((v, i) => {
       const grow = Math.max(0, Math.min(1, t * 0.9 - i * 0.12));
       const x = -3.6 + i * 1.44;
       box(x, 0, 0, 0.8, (v[1] / 100) * 3.4 * grow + 0.03, 0.8, v[2], { label: grow >= 1 ? `${v[1]}%` : null, labelColor: v[2] });
       label([x, -0.05, -0.75], v[0], C.muted, "tiny");
     });
-    label([0, 4.6, 0], "96% dari 74 keputusan", C.text);
+    label([0, 4.6, 0], "94% dari 90 keputusan", C.text);
   };
 
   SCENES.demo = (t) => SCENES.cover(t);

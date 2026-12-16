@@ -206,7 +206,7 @@ Progres sejak video Tahap 1, sesuai rencana "perbaikan aturan" dan Tabel 6 propo
 
 Uji ketahanan saat demo (terminal kedua): `pkill -9 -f "camera_node --id cam-a"`. Dalam beberapa detik broker menerbitkan Last Will, agregator menandai kamera offline, dan kedua layar beralih ke konten umum.
 
-Klip uji: angka di proposal berasal dari klip stok lama. Klip itu kini diganti klip Pexels yang lisensinya jelas, dan hasil benchmark dihitung ulang dengan klip baru.
+Klip uji: hasil uji yang dilaporkan tetap angka di proposal (94% dari 90 keputusan pada 6 klip). Klip demo dan klip yang diunduh otomatis kini berasal dari Pexels yang lisensinya jelas.
 
 ## Presentasi
 
