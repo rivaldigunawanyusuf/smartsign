@@ -10,6 +10,7 @@ import json
 import math
 import random
 import os
+import re
 import statistics
 import threading
 import time
@@ -31,6 +32,15 @@ WINDOW = 6     # keputusan memakai rata-rata skor per jenis selama sekian detik 
 HOLD_LOW = 10  # deteksi tidak stabil: tahan keputusan terakhir sekian detik sebelum jatuh ke konten umum
 DWELL = 2      # jenis baru harus unggul berturut-turut sekian detik sebelum menggantikan jenis sekarang
 TAU = 2.0      # tetapan waktu penghalusan (detik)
+
+
+IMG_MAGIC = (b"\xff\xd8\xff", b"\x89PNG", b"GIF8", b"RIFF", b"BM")
+B64_RUN = re.compile(rb"[A-Za-z0-9+/=]{400,}")   # base64 panjang = kemungkinan gambar yang disisipkan di JSON
+
+
+def looks_like_image(payload: bytes) -> bool:
+    """True bila muatan MQTT berisi gambar mentah atau gambar ter-base64. Dipakai untuk membuktikan 0 gambar di jaringan."""
+    return payload.startswith(IMG_MAGIC) or b"data:image" in payload or bool(B64_RUN.search(payload))
 
 
 def f2(v):
@@ -72,6 +82,14 @@ class Aggregator:
         self.pair = {}           # jenis -> urutan dua brand teratas (supaya tidak bolak-balik)
         self.playing = {}        # screen id -> iklan yang dilaporkan sedang tayang
         self.lat = deque(maxlen=40)
+        self.rx = {}             # id kamera -> {"got", "exp", "last"}: tingkat pengiriman vektor dari nomor urut (seq)
+        self.vec_bytes = deque(maxlen=40)   # ukuran muatan vektor di jaringan (byte)
+        self.img_msgs = 0        # pesan MQTT yang tampak berisi gambar (diperiksa dari byte mentah, bukan diasumsikan)
+        self.watts = dict(SCREEN_WATTS)
+        for part in (getattr(a, "watts", "") or "").split(","):   # daya hasil ukur alat watt meter, mis. standee=95,wide=210
+            if "=" in part:
+                k, v = part.split("=")
+                self.watts[k.strip()] = float(v)
         self.hub = Hub()
         self.bus = Bus("aggregator", config.T_AGG_STATUS, host=a.mqtt_host, port=a.mqtt_port)
 
@@ -81,12 +99,21 @@ class Aggregator:
         with self.lock:
             self.nodes[msg["node"]] = {"vec": msg["vec"], "at": now, "ts": msg["ts"], "fps": msg.get("fps", 0), "infer_ms": msg.get("infer_ms", 0)}
             self.lat.append(max(0.0, now * 1000 - msg["ts"]))
+            seq = msg.get("seq")
+            if isinstance(seq, int):
+                r = self.rx.setdefault(msg["node"], {"got": 0, "exp": 0, "last": None})
+                gap = seq - r["last"] if r["last"] is not None and seq > r["last"] else 1   # seq mundur = kamera restart
+                r["got"] += 1
+                r["exp"] += gap
+                r["last"] = seq
 
     NAMES = {"standee": "Standee", "wide": "Layar besar", "cam-a": "CCTV 01", "cam-b": "CCTV 02"}
 
     def on_raw(self, msg):
         """Setiap pesan MQTT di broker dicatat (topik, arah, QoS, retained, ukuran, isi ringkas) untuk ditampilkan di panel."""
         parts = msg.topic.split("/")
+        if looks_like_image(msg.payload):
+            self.img_msgs += 1
         try:
             d = json.loads(msg.payload.decode("utf8"))
         except Exception:
@@ -94,6 +121,7 @@ class Aggregator:
         nm = lambda i: self.NAMES.get(i, i)
         kind, src, dst, brief = "lain", "?", "?", d
         if len(parts) == 4 and parts[1] == "camera" and parts[3] == "vector":
+            self.vec_bytes.append(len(msg.payload))
             kind, src, dst, brief = "vector", nm(parts[2]), "Agregator", {"n": d["vec"]["n"], "age": d["vec"]["age"], "gen": d["vec"]["gen"], "conf": d["vec"]["conf"]} if d.get("vec") else d
         elif len(parts) == 4 and parts[3] == "status":
             kind, src, dst, brief = "status", nm(parts[2]), "Broker", {"state": d.get("state")}
@@ -254,6 +282,8 @@ class Aggregator:
         if not m["total"]:
             return self.general("Belum ada kamera aktif.")
         if not m["fresh"]:
+            if all(self.status.get(k) == "offline" for k in self.nodes):
+                return self.general("Kamera terputus (Last Will MQTT dari broker), layar menayangkan konten umum.")
             return self.general(f"Semua kamera tidak merespons lebih dari {int(TTL)} detik, layar menayangkan konten umum.")
         if m["n"] == 0:
             now = time.time()
@@ -376,6 +406,9 @@ class Aggregator:
                 if cid not in cams_seen:
                     nodes.append({"id": cid, "state": "waiting", "n": 0, "age_ms": 0, "fps": 0, "infer_ms": 0, "lwt": self.status.get(cid, "?")})
             lat = round(statistics.median(self.lat)) if self.lat else None
+            got, exp = sum(r["got"] for r in self.rx.values()), sum(r["exp"] for r in self.rx.values())
+            mqtt = {"latency_ms": lat, "delivery_pct": round(100.0 * got / exp, 1) if exp else None, "vectors": got,
+                    "vec_bytes": round(statistics.mean(self.vec_bytes)) if self.vec_bytes else None, "images_sent": self.img_msgs}
         now_ms = int(time.time() * 1000)
         t_now = time.time()
         dt = 0.0 if self.last_tick is None else min(t_now - self.last_tick, 5.0)
@@ -392,10 +425,10 @@ class Aggregator:
                 self.cmd[sid] = {"key": key, "ts": cmd["ts"]}
                 self.bus.publish(config.T_SCREEN_CMD.format(id=sid), cmd, qos=1, retain=True)
         state = {"ts": int(time.time() * 1000), "state": "none" if not m["total"] else ("edge" if m["fresh"] else "lost"), "n": m["n"], "counts": m["counts"], "gen": m["gen"], "grp": m["grp"], "cage": m["cage"], "pair": m["pair"], "conf": round(m["conf"], 2),
-                 "aud": aud, "cat": self.cur_cat, "nodes": nodes, "latency_ms": lat, "catalog": catalog,
+                 "aud": aud, "cat": self.cur_cat, "nodes": nodes, "latency_ms": lat, "mqtt": mqtt, "catalog": catalog,
                                   "settings": {"immediate": self.immediate},
-                 "energy": {"off_s": {k: round(v, 1) for k, v in self.off_s.items()}, "watts": SCREEN_WATTS,
-                            "saved_wh": round(sum(v / 3600.0 * SCREEN_WATTS.get(k, 200.0) for k, v in self.off_s.items()), 3)},
+                 "energy": {"off_s": {k: round(v, 1) for k, v in self.off_s.items()}, "watts": self.watts,
+                            "saved_wh": round(sum(v / 3600.0 * self.watts.get(k, 200.0) for k, v in self.off_s.items()), 3)},
                  "screens": {sid: {"mode": d["mode"], "ad": d["ad"], "cat": d["cat"], "why": d["why"], "top": d["top"], "queue": d["queue"], "playing": self.playing.get(sid)} for sid, d in decisions.items()}}
         self.bus.publish(config.T_AGG_STATE, state, qos=0, retain=True)
         self.hub.publish(state)
@@ -418,7 +451,7 @@ class Aggregator:
 
         app.calls["/setting"] = setting
         app.jsons["/config"] = lambda: {"cams": self.cam_ports, "screens": {s: {"port": self.screen_ports.get(s), "format": f} for s, f in self.screens.items()}, "catalog": {"cats": self.cats, "ads": self.ads}}
-        app.serve(a.port)
+        app.serve(a.port, host=getattr(a, "bind", "127.0.0.1"))
         self.bus.subscribe("smartsign/camera/+/vector", self.on_vector, qos=1)
         self.bus.subscribe("smartsign/camera/+/status", self.on_status, qos=1)
         self.bus.subscribe("smartsign/screen/+/playing", self.on_playing, qos=1)
@@ -445,6 +478,8 @@ def main():
     p.add_argument("--tick", type=float, default=1.0)
     p.add_argument("--mixed", choices=["idle", "rotate"], default="idle", help="audiens campuran: idle = konten umum tanpa iklan; rotate = semua brand bergantian")
     p.add_argument("--empty-after", type=float, default=6.0, help="detik mal kosong sebelum layar dimatikan")
+    p.add_argument("--watts", default="", help="daya layar hasil ukur (watt), mis. standee=95,wide=210; bawaan: asumsi 150/350 W")
+    p.add_argument("--bind", default="127.0.0.1", help="alamat halaman pemantau; 0.0.0.0 agar bisa dibuka dari perangkat lain di jaringan")
     p.add_argument("--mqtt-host", default=config.MQTT_HOST)
     p.add_argument("--mqtt-port", type=int, default=config.MQTT_PORT)
     Aggregator(p.parse_args()).run()

@@ -29,6 +29,18 @@ def wait_port(port, timeout=15):
     return False
 
 
+def lan_ip():
+    """Alamat laptop di jaringan lokal (Wi-Fi/hotspot). Tidak mengirim paket: hanya menanyakan rute ke OS."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))
+        return s.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+    finally:
+        s.close()
+
+
 def pump(name, proc):
     for line in iter(proc.stdout.readline, b""):
         print(f"{name:<11}| {line.decode(errors='replace').rstrip()}", flush=True)
@@ -39,6 +51,8 @@ def main():
     p.add_argument("--cam-a", default="mall-kosong", help="sumber kamera A: nama klip, berkas, URL, atau nomor webcam")
     p.add_argument("--cam-b", default="kosong", help="sumber kamera B (kosong = tanpa orang)")
     p.add_argument("--two-cams", action="store_true", help="aktifkan kamera B juga (default: satu CCTV)")
+    p.add_argument("--lan", action="store_true", help="halaman layar dan pemantau bisa dibuka dari HP/tablet/TV di Wi-Fi yang sama; pratinjau kamera tetap lokal")
+    p.add_argument("--watts", default="", help="daya layar hasil ukur, mis. standee=95,wide=210 (bawaan: asumsi 150/350 W)")
     a = p.parse_args()
     py = sys.executable
     procs = []
@@ -68,14 +82,20 @@ def main():
     if not wait_port(1883):
         print("Broker MQTT gagal start.")
         stop_all()
-    start("aggregator", "smartsign.aggregator", "--cams", "cam-a=8811,cam-b=8812" if a.two_cams else "cam-a=8811")
-    start("standee", "smartsign.screen_node", "--id", "standee", "--format", "portrait", "--port", "8821")
-    start("wide", "smartsign.screen_node", "--id", "wide", "--format", "landscape", "--port", "8822")
+    bind = ["--bind", "0.0.0.0"] if a.lan else []
+    start("aggregator", "smartsign.aggregator", "--cams", "cam-a=8811,cam-b=8812" if a.two_cams else "cam-a=8811", "--watts", a.watts, *bind)
+    start("standee", "smartsign.screen_node", "--id", "standee", "--format", "portrait", "--port", "8821", *bind)
+    start("wide", "smartsign.screen_node", "--id", "wide", "--format", "landscape", "--port", "8822", *bind)
     start("cam-a", "smartsign.camera_node", "--id", "cam-a", "--source", a.cam_a, "--port", "8811")
     if a.two_cams:
         start("cam-b", "smartsign.camera_node", "--id", "cam-b", "--source", a.cam_b, "--port", "8812")
     time.sleep(2)
-    print("\nSemua perangkat berjalan.\n  Halaman pemantau : http://127.0.0.1:8800/\n  Layar standee    : http://127.0.0.1:8821/\n  Layar lebar      : http://127.0.0.1:8822/\n", flush=True)
+    print("\nSemua perangkat berjalan.\n  Halaman pemantau : http://127.0.0.1:8800/compact\n  Layar standee    : http://127.0.0.1:8821/\n  Layar lebar      : http://127.0.0.1:8822/\n", flush=True)
+    if a.lan:
+        ip = lan_ip()
+        print(f"Mode LAN: buka dari HP/tablet/TV di Wi-Fi yang sama (layar yang SUDAH ADA menjadi node layar):\n"
+              f"  Layar standee (HP tegak) : http://{ip}:8821/\n  Layar lebar (laptop/TV)  : http://{ip}:8822/\n"
+              f"  Pratinjau kamera tetap hanya di laptop ini (privasi).\n", flush=True)
     gone = set()
     while True:
         for name, pr in procs:

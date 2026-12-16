@@ -42,8 +42,11 @@ def load_catalog():
 
 # Klip contoh pengganti rekaman CCTV (stok video Mixkit, lisensi gratis). Diunduh sekali ke folder samples/.
 MK = "https://assets.mixkit.co/videos/{0}/{0}-720.mp4"
+# Hanya klip yang isinya sudah dicek ulang. Mixkit 25516 (dulu "lorong-mal-dewasa-muda") ternyata mengunduh timelapse
+# eskalator dari atas, sehingga 0 orang terdeteksi; klip itu kini harus ditaruh manual di samples/.
 SAMPLES = {
-    "lorong-mal-dewasa-muda": MK.format(25516),   # lorong mal dalam ruangan, dewasa muda berjalan ke arah kamera (kamera setinggi badan)
+    "rombongan-perempuan-belanja": MK.format(23412),   # tiga perempuan dewasa di toko pakaian -> Perhiasan
+    "pasangan-belanja-natal": MK.format(46530),        # satu laki-laki dan satu perempuan -> Pasangan
 }
 
 # Port bawaan (tiap instance punya port web lokalnya sendiri)

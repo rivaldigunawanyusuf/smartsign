@@ -136,7 +136,8 @@ class CameraNode:
     def publish(self):
         vec = self.vector()
         fps = len(self.fps_t) / (self.fps_t[-1] - self.fps_t[0]) if len(self.fps_t) > 1 and self.fps_t[-1] > self.fps_t[0] else 0.0
-        msg = {"node": self.a.id, "ts": int(time.time() * 1000), "vec": vec, "fps": round(fps, 1),
+        self.seq = getattr(self, "seq", 0) + 1   # nomor urut: agregator menghitung tingkat pengiriman dari celahnya
+        msg = {"node": self.a.id, "seq": self.seq, "ts": int(time.time() * 1000), "vec": vec, "fps": round(fps, 1),
                "infer_ms": round(statistics.mean(self.infer), 1) if self.infer else 0}
         if self.bus.publish(config.T_CAM_VECTOR.format(id=self.a.id), msg, qos=1):
             self.published += 1

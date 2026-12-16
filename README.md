@@ -24,7 +24,7 @@ Tangkapan layar di atas adalah halaman `/compact` dari dashboard. Kiri atas: kar
 Aturan keputusan:
 - Jenis iklan (anak, pasangan, perhiasan, olahraga, dan seterusnya) hanya **ditargetkan bila ada bukti spesifik** tentang audiens (keluarga, anak, pasangan, rombongan perempuan). Kecocokan usia saja bukan bukti.
 - Tanpa bukti, deteksi tidak stabil, atau kamera hilang: layar menayangkan **iklan umum**.
-- Jenis baru harus unggul 2 detik berturut-turut sebelum menggantikan yang tayang, supaya layar tidak berganti-ganti.
+- Skor tiap jenis dirata-ratakan selama 6 detik terakhir, lalu jenis baru harus unggul 2 putaran keputusan berturut-turut (1 putaran = 1 detik) sebelum menggantikan yang tayang; jenis yang sedang tayang dipertahankan bila tertinggal kurang dari 0,08. Gabungan ketiganya membuat layar tidak berganti-ganti.
 - Energi yang dihemat dihitung dari **asumsi** daya layar (standee 150 W, layar lebar 350 W), bukan hasil ukur.
 
 ### Topik MQTT
@@ -101,8 +101,8 @@ Skrip ini mengunduh ke folder `models/`: YOLOv8n (deteksi orang), FairFace ViT (
 Pilih satu sumber kamera:
 
 ```bash
-# a) Klip contoh: diunduh otomatis sekali ke folder samples/
-python run_demo.py --cam-a lorong-mal-dewasa-muda
+# a) Klip contoh: diunduh otomatis sekali ke folder samples/ (juga: pasangan-belanja-natal)
+python run_demo.py --cam-a rombongan-perempuan-belanja
 
 # b) Tanpa video apa pun: kamera "kosong", untuk melihat Eco mode (layar mati)
 python run_demo.py --cam-a kosong
@@ -158,6 +158,25 @@ Untuk produksi, broker demo dapat diganti Mosquitto atau EMQX.
 python benchmark.py                 # semua skenario
 python benchmark.py pasangan-belanja-natal
 ```
+
+## Pembaruan menuju Final (17 Desember 2026)
+
+Progres sejak video Tahap 1, sesuai rencana "perbaikan aturan" dan Tabel 6 proposal:
+
+| Pembaruan | Cara memakai | Kaitan dengan proposal |
+|---|---|---|
+| Cek kesiapan demo | `python preflight.py` | Model, klip, video iklan, port, dan kecepatan inferensi diperiksa tanpa internet |
+| Audit privasi lalu lintas MQTT | `python -m smartsign.privacy_audit --seconds 20` (saat demo berjalan) | Metrik "Privasi: nol gambar, nol identitas" kini diukur dari byte yang lewat broker, bukan diklaim |
+| Tingkat pengiriman dan latensi di dashboard | otomatis di `/compact` (pil MQTT) | Target "median < 2 detik, pengiriman >= 95%"; tingkat pengiriman dihitung dari nomor urut (`seq`) vektor |
+| Benchmark dengan confusion matrix dan P/R/F1 | `python benchmark.py --report` | Metrik "Kinerja model" Tabel 6; laporan ke `reports/` |
+| Label klip dari berkas | `samples/labels.json` | Klip baru dan label penilai independen tanpa mengubah kode |
+| Daya layar hasil ukur | `python run_demo.py --watts standee=95,wide=210` | Ganti asumsi 150/350 W dengan hasil colokan pengukur watt |
+| Layar dari perangkat yang sudah ada | `python run_demo.py --lan` | HP/tablet/TV di Wi-Fi yang sama menjadi node layar; pratinjau kamera tetap hanya lokal |
+| Alasan saat kamera putus | otomatis | Dashboard membedakan putus lewat Last Will MQTT dan diam lebih dari 9 detik |
+
+Uji ketahanan saat demo (terminal kedua): `pkill -9 -f "camera_node --id cam-a"`. Dalam beberapa detik broker menerbitkan Last Will, agregator menandai kamera offline, dan kedua layar beralih ke konten umum.
+
+Perbaikan klip contoh: ID Mixkit 25516 yang dulu dipakai untuk `lorong-mal-dewasa-muda` ternyata mengunduh timelapse eskalator dari atas (0 orang terdeteksi). Unduhan otomatis kini memakai klip yang isinya sudah dicek; klip lain ditaruh manual di `samples/`.
 
 ## Keterbatasan
 

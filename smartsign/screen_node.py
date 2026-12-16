@@ -19,6 +19,7 @@ def main():
     p.add_argument("--id", required=True, help="ID layar, mis. standee")
     p.add_argument("--format", choices=["portrait", "landscape"], required=True)
     p.add_argument("--port", type=int, required=True)
+    p.add_argument("--bind", default="127.0.0.1", help="0.0.0.0 agar halaman layar bisa dibuka dari HP/tablet/TV di jaringan yang sama")
     p.add_argument("--mqtt-host", default=config.MQTT_HOST)
     p.add_argument("--mqtt-port", type=int, default=config.MQTT_PORT)
     a = p.parse_args()
@@ -31,7 +32,7 @@ def main():
         state["received"] += 1
         state["last"] = int(time.time() * 1000)
         hub.publish({"id": a.id, "format": a.format, "command": msg, "latency_ms": max(0, state["last"] - msg.get("ts", state["last"]))})
-        who = msg["ad"]["name"] if msg.get("ad") else "konten umum"
+        who = msg["ad"]["name"] if msg.get("ad") else ("layar mati (Eco mode)" if msg.get("mode") == "off" else "konten umum")
         print(f"[{a.id}] perintah baru: {who}", flush=True)
 
     bus = Bus(a.id, config.T_SCREEN_STATUS.format(id=a.id), host=a.mqtt_host, port=a.mqtt_port, info={"format": a.format})
@@ -49,7 +50,7 @@ def main():
 
     app.calls["/playing"] = playing
     app.jsons["/state"] = lambda: {**state, "connected": bus.connected.is_set()}
-    app.serve(a.port)
+    app.serve(a.port, host=a.bind)
     hub.publish({"id": a.id, "format": a.format, "command": None, "latency_ms": 0})
     bus.start()
     print(f"[{a.id}] layar {a.format} di http://127.0.0.1:{a.port}/", flush=True)
