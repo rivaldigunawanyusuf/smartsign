@@ -23,7 +23,9 @@ from .mqtt_util import Bus
 from .vision import AttrModel, BodyAge, FaceAgeModel, BodyTracker, FaceAnalyzer, PersonDetector, compose
 from .webserver import App, Frames, Hub
 
-COLORS = {"c": (12, 135, 232), "t": (159, 64, 214), "a": (237, 128, 47), "s": (111, 157, 42)}  # BGR
+# BGR, rona sama dengan legenda dashboard (terakota, rose, biru baja, sage) tetapi lebih terang agar terlihat di atas video
+COLORS = {"c": (59, 137, 224), "t": (163, 142, 216), "a": (216, 167, 147), "s": (116, 184, 147)}
+LABEL_INK = (10, 19, 23)   # #17130a: teks gelap di atas label berwarna terang
 NAMES = {"c": "Anak", "t": "Remaja", "a": "Dewasa", "s": "Lansia"}
 
 
@@ -235,7 +237,7 @@ class CameraNode:
             cv2.rectangle(img, (x1, y1), (x2, y2), COLORS[b], 2)
             (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)
             cv2.rectangle(img, (x1, max(0, y1 - th - 8)), (x1 + tw + 8, y1), COLORS[b], -1)
-            cv2.putText(img, label, (x1 + 4, y1 - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1, cv2.LINE_AA)
+            cv2.putText(img, label, (x1 + 4, y1 - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.5, LABEL_INK, 1, cv2.LINE_AA)
         return img
 
     def run(self):

@@ -18,6 +18,8 @@
     C = { accent: v("--accent"), green: v("--green"), amber: v("--amber"), rose: v("--rose"), violet: v("--violet"), text: v("--text"),
       muted: v("--muted"), line: v("--line"), panel: v("--panel"), panel2: v("--panel-2"), deck: v("--deck"), bad: v("--bad"),
       light: document.documentElement.dataset.scheme === "light" };
+    // tema terang: aksen teks berwarna gelap (oker, hijau tua) terlalu berat sebagai isi objek 3D, jadi isinya memakai nada tengah
+    if (C.light) Object.assign(C, { accent: "#d9a91c", green: "#7fa35e", amber: "#d27a2c", rose: "#c77890", violet: "#7d93c8" });
     C.body = C.light ? "#a69d90" : "#6e665b";
     C.dark = C.light ? "#2b2722" : "#0e0c0a";
     C.metal = C.light ? "#c4bcae" : "#4a443c";
