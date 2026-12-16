@@ -170,8 +170,8 @@ svg.arrows path.flow { fill: none; stroke: var(--accent); stroke-width: 2.4; str
 <script>
 (function () {
   var $ = function (s) { return document.querySelector(s); }, host = location.hostname,
-    /* langsung di port 8800: http://host:PORT; di balik nginx (deploy): /svc/PORT */
-    svc = function (port) { return location.port === '8800' ? 'http://' + host + ':' + port : '/svc/' + port; };
+    /* langsung (http://host:PORT/compact): http://host:PORT_LAYANAN; di balik nginx (/app/...): /svc/ID, tanpa nomor port */
+    svc = function (id, port) { return /^\/app\//.test(location.pathname) ? '/svc/' + id : 'http://' + host + ':' + port; };
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var ECO_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="#b7c4a3" stroke-width="3"/><path d="M46 17C30 17 19 25 19 38c0 3 .8 5.600 2.200 7.600L16 51l3 1.400 4.900-5.400C26 48.400 28.600 49 31 49c13 0 17-13 15-32z" fill="#b7c4a3"/><path d="M24 43c4-9 10-14 18-18" fill="none" stroke="#1f2a14" stroke-width="2.200" stroke-linecap="round"/></svg>';
   var CCTV_SVG = '<svg viewBox="0 0 64 64" width="38" height="38" aria-hidden="true"><path d="M6 8h6v48H6z" fill="#5a5852"/><path d="M12 22h12v6H12z" fill="#5a5852"/><g transform="rotate(14 40 30)"><rect x="22" y="18" width="34" height="18" rx="4" fill="#a8321e"/><rect x="50" y="21" width="10" height="12" rx="2" fill="#7e2414"/><circle cx="58" cy="27" r="4.6" fill="#141414" stroke="#a8321e" stroke-width="1.6"/><circle cx="58" cy="27" r="1.6" fill="#a8321e"/><rect x="26" y="14" width="26" height="5" rx="2" fill="#7e2414"/><circle cx="29" cy="27" r="2" fill="#a8321e"/></g></svg>';
@@ -195,7 +195,7 @@ svg.arrows path.flow { fill: none; stroke: var(--accent); stroke-width: 2.4; str
   })();
 
   function build() {
-    camId = Object.keys(CFG.cams)[0]; var port = CFG.cams[camId], base = svc(port);
+    camId = Object.keys(CFG.cams)[0]; var port = CFG.cams[camId], base = svc(camId, port);
     $('#cam').innerHTML = '<div class="camh"><span class="cctvico">' + CCTV_SVG + '</span><div class="camt"><b>CCTV 01</b><select class="srcsel" id="srcsel" title="Sumber rekaman (demo: video pengganti CCTV)"></select></div><span class="lostpill" id="lost" hidden>hilang</span></div>' +
       '<div class="view"><img alt="" src="' + base + '/stream.mjpg"><div class="ov tl"><i class="rec"></i>REC</div><div class="ov tr" data-clock></div><div class="ov bl" id="stats">FPS - · INF - · ORANG 0</div></div>';
     var sel = $('#srcsel');
@@ -203,7 +203,7 @@ svg.arrows path.flow { fill: none; stroke: var(--accent); stroke-width: 2.4; str
     sel.addEventListener('change', function () { fetch(base + '/source?name=' + encodeURIComponent(sel.value)).catch(function () {}); });
     function syncSel() { fetch(base + '/sources').then(function (r) { return r.json(); }).then(function (d) { if (sel.value !== d.current && document.activeElement !== sel) sel.value = d.current; }).catch(function () {}); } /* syncSel: dropdown selalu menunjukkan sumber yang benar-benar dipakai kamera */
     setInterval(syncSel, 1500);
-    Object.keys(SCREENS).forEach(function (sid) { var p = CFG.screens[sid] && CFG.screens[sid].port; if (p) $(SCREENS[sid].fr).innerHTML = '<iframe title="' + sid + '" src="' + svc(p) + '/?embed=1"></iframe>'; });
+    Object.keys(SCREENS).forEach(function (sid) { var p = CFG.screens[sid] && CFG.screens[sid].port; if (p) $(SCREENS[sid].fr).innerHTML = '<iframe title="' + sid + '" src="' + svc(sid, p) + '/?embed=1"></iframe>'; });
     clock(); fit(); arrows();
   }
 

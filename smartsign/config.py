@@ -9,7 +9,10 @@ ADS_DIR = os.path.join(ROOT, "ads")   # video iklan lokal: {id}-wide.mp4 dan {id
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 
 MQTT_HOST = "127.0.0.1"
-MQTT_PORT = 1883
+# Port bisa digeser sekaligus dengan SMARTSIGN_PORT_BASE (mis. 47300), untuk server yang sudah berisi proyek lain.
+# Tanpa variabel itu: port bawaan demo (MQTT 1883, pemantau 8800, kamera 8811/8812, layar 8821/8822).
+_BASE = os.environ.get("SMARTSIGN_PORT_BASE", "").strip()
+MQTT_PORT = int(_BASE) + 1 if _BASE else 1883
 
 # Topik MQTT (satu kontrak untuk semua perangkat)
 T_CAM_VECTOR = "smartsign/camera/{id}/vector"      # kamera -> agregator, QoS 1
@@ -54,4 +57,5 @@ SAMPLES = {
 }
 
 # Port bawaan (tiap instance punya port web lokalnya sendiri)
-PORTS = {"aggregator": 8800, "cam-a": 8811, "cam-b": 8812, "standee": 8821, "wide": 8822}
+_B = int(_BASE) if _BASE else 8800
+PORTS = {"aggregator": _B, "cam-a": _B + 11, "cam-b": _B + 12, "standee": _B + 21, "wide": _B + 22}

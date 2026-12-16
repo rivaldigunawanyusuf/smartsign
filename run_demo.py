@@ -16,6 +16,8 @@ import threading
 import time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ROOT)
+from smartsign import config  # noqa: E402  (port mengikuti SMARTSIGN_PORT_BASE)
 
 
 def wait_port(port, timeout=15):
@@ -80,22 +82,24 @@ def main():
     signal.signal(signal.SIGTERM, stop_all)
 
     start("broker", "smartsign.broker")
-    if not wait_port(1883):
+    if not wait_port(config.MQTT_PORT):
         print("Broker MQTT gagal start.")
         stop_all()
     bind = ["--bind", "0.0.0.0"] if a.lan else []
-    start("aggregator", "smartsign.aggregator", "--cams", "cam-a=8811,cam-b=8812" if a.two_cams else "cam-a=8811", "--watts", a.watts, "--contracts", a.contracts, *bind)
-    start("standee", "smartsign.screen_node", "--id", "standee", "--format", "portrait", "--port", "8821", *bind)
-    start("wide", "smartsign.screen_node", "--id", "wide", "--format", "landscape", "--port", "8822", *bind)
-    start("cam-a", "smartsign.camera_node", "--id", "cam-a", "--source", a.cam_a, "--port", "8811")
+    P = config.PORTS
+    cams = f"cam-a={P['cam-a']},cam-b={P['cam-b']}" if a.two_cams else f"cam-a={P['cam-a']}"
+    start("aggregator", "smartsign.aggregator", "--port", str(P["aggregator"]), "--cams", cams, "--screen-ports", f"standee={P['standee']},wide={P['wide']}", "--watts", a.watts, "--contracts", a.contracts, *bind)
+    start("standee", "smartsign.screen_node", "--id", "standee", "--format", "portrait", "--port", str(P["standee"]), *bind)
+    start("wide", "smartsign.screen_node", "--id", "wide", "--format", "landscape", "--port", str(P["wide"]), *bind)
+    start("cam-a", "smartsign.camera_node", "--id", "cam-a", "--source", a.cam_a, "--port", str(P["cam-a"]))
     if a.two_cams:
-        start("cam-b", "smartsign.camera_node", "--id", "cam-b", "--source", a.cam_b, "--port", "8812")
+        start("cam-b", "smartsign.camera_node", "--id", "cam-b", "--source", a.cam_b, "--port", str(P["cam-b"]))
     time.sleep(2)
-    print("\nSemua perangkat berjalan.\n  Halaman pemantau : http://127.0.0.1:8800/compact\n  Layar standee    : http://127.0.0.1:8821/\n  Layar lebar      : http://127.0.0.1:8822/\n", flush=True)
+    print(f"\nSemua perangkat berjalan.\n  Halaman pemantau : http://127.0.0.1:{P['aggregator']}/compact\n  Layar standee    : http://127.0.0.1:{P['standee']}/\n  Layar lebar      : http://127.0.0.1:{P['wide']}/\n", flush=True)
     if a.lan:
         ip = lan_ip()
         print(f"Mode LAN: buka dari HP/tablet/TV di Wi-Fi yang sama (layar yang SUDAH ADA menjadi node layar):\n"
-              f"  Layar standee (HP tegak) : http://{ip}:8821/\n  Layar lebar (laptop/TV)  : http://{ip}:8822/\n"
+              f"  Layar standee (HP tegak) : http://{ip}:{P['standee']}/\n  Layar lebar (laptop/TV)  : http://{ip}:{P['wide']}/\n"
               f"  Pratinjau kamera tetap hanya di laptop ini (privasi).\n", flush=True)
     gone = set()
     while True:

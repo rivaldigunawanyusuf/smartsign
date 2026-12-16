@@ -121,7 +121,7 @@ Buka di browser:
 | Layar standee (portrait) | http://127.0.0.1:8821/ |
 | Layar lebar (landscape) | http://127.0.0.1:8822/ |
 
-Tekan `Ctrl+C` di terminal untuk menghentikan semua proses. Tambahkan `--two-cams` untuk menjalankan dua kamera sekaligus (kamera B dengan `--cam-b`).
+Tekan `Ctrl+C` di terminal untuk menghentikan semua proses. Di server yang sudah berisi proyek lain, geser semua port sekaligus dengan `SMARTSIGN_PORT_BASE`, misalnya `SMARTSIGN_PORT_BASE=47300 python run_demo.py` (MQTT 47301, pemantau 47300, kamera 47311, layar 47321/47322). Tambahkan `--two-cams` untuk menjalankan dua kamera sekaligus (kamera B dengan `--cam-b`).
 
 Di dashboard, kartu kamera punya menu untuk mengganti klip. Klip yang ada di folder `samples/` otomatis muncul di daftar itu.
 

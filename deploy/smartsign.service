@@ -1,3 +1,4 @@
+# Template systemd SmartSign. Buat versi jadi dengan: bash deploy/render.sh <APP_DIR> <DOMAIN> <PORT_BASE>
 [Unit]
 Description=SmartSign AIoT (broker MQTT, agregator, kamera, dua layar)
 After=network-online.target
@@ -7,21 +8,21 @@ Wants=network-online.target
 Type=simple
 User=smartsign
 Group=smartsign
-WorkingDirectory=/opt/smartsign
+WorkingDirectory=__APP_DIR__
 Environment=PYTHONUNBUFFERED=1
-Environment=SMARTSIGN_CAM=pasangan-belanja-natal
+Environment=SMARTSIGN_CAM=rombongan-perempuan
 Environment=SMARTSIGN_ARGS=
 EnvironmentFile=-/etc/default/smartsign
-ExecStart=/opt/smartsign/.venv/bin/python run_demo.py --cam-a ${SMARTSIGN_CAM} $SMARTSIGN_ARGS
+ExecStart=__APP_DIR__/.venv/bin/python run_demo.py --cam-a ${SMARTSIGN_CAM} $SMARTSIGN_ARGS
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=15
-MemoryMax=3G
+MemoryMax=4G
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=full
 ProtectHome=true
-ReadWritePaths=/opt/smartsign
+ReadWritePaths=__APP_DIR__
 
 [Install]
 WantedBy=multi-user.target
