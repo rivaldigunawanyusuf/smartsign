@@ -252,6 +252,7 @@ class CameraNode:
         a = self.a
         app = App()
         app.streams["/stream.mjpg"] = self.frames
+        app.statics["/"] = os.path.join(config.WEB_DIR, "camera.html")
         app.hubs["/events"] = self.hub
         app.jsons["/state"] = lambda: {"id": a.id, "source": self.source, "vector": self.last_vec, "connected": self.bus.connected.is_set()}
 

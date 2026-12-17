@@ -25,6 +25,12 @@
   #conn.ok { background: #4d6630; }
   body.embed #conn { display: none; }
   body.off #conn { opacity: 0; }
+  #card { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: #fff; padding: 6vmin; border-top: 6px solid #a8321e; }
+  #card .cat { font-size: clamp(9px, 2.2vmin, 18px); letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.8; }
+  #card .brand { font-size: clamp(22px, 9vmin, 88px); font-weight: 800; line-height: 1.05; margin: 0.25em 0; }
+  #card .note { font-size: clamp(8px, 1.7vmin, 13px); opacity: 0.65; margin-top: 1.4em; }
+  #eco { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; color: #3a3a3a; font-size: clamp(8px, 1.6vmin, 12px); letter-spacing: 0.08em; text-transform: uppercase; }
+  body.embed #eco { display: none; }
 </style>
 </head>
 <body>
@@ -36,23 +42,39 @@
   var qs = new URLSearchParams(location.search);
   if (qs.get('embed')) document.body.classList.add('embed');
   var stage = document.getElementById('stage'), cap = document.getElementById('cap'), conn = document.getElementById('conn');
-  var cmd = null, cur = null, lastQ = '';
+  var cmd = null, cur = null, lastQ = '', cardTimer = null;
+  var CARD_MS = 8000;   // lama kartu pengganti tayang bila berkas video iklan tidak tersedia (mis. server tanpa folder ads/)
 
   // Aturan antrian: iklan yang sedang tayang diselesaikan dulu. Begitu selesai, kalau keputusan terbaru berbeda tayangkan iklan baru,
   // kalau sama putar iklan yang sama lagi. Video diputar dari berkas lokal (/ads/...), tanpa pemutar pihak ketiga.
   function desired() { return cmd && cmd.queue && cmd.queue.length ? cmd.queue[0] : null; }
   function vel() { return stage.querySelector('video'); }
 
+  function stopCard() { if (cardTimer) { clearTimeout(cardTimer); cardTimer = null; } }
+
+  // Video iklan tidak ada atau gagal dimuat: tampilkan kartu merek sebagai pengganti, tetap dilaporkan sebagai tayangan,
+  // lalu lanjut seperti video yang selesai diputar. Layar tidak pernah hitam hanya karena berkas video hilang.
+  function card(item) {
+    if (cur !== item) return;
+    stopCard();
+    stage.innerHTML = '<div id="card" style="background:' + (item.ad.color || '#141414') + '"><div><div class="cat"></div><div class="brand"></div><div class="note">Pratinjau iklan · berkas video tidak tersedia di perangkat ini</div></div></div>';
+    stage.querySelector('#card .cat').textContent = 'Iklan ' + item.ad.cat;
+    stage.querySelector('#card .brand').textContent = item.ad.brand || item.ad.name;
+    cardTimer = setTimeout(finished, CARD_MS);
+  }
+
   function idle(text) {
-    cur = null; stage.style.background = '#000';
+    stopCard(); cur = null; stage.style.background = '#000';
     stage.innerHTML = '<div id="idle"><div><b>SmartSign</b><span>' + text + '</span><small>Tim Edge of Earth · BINUS University</small></div></div>'; cap.hidden = true;
   }
 
   function start(item) {
+    stopCard();
     var changed = cur !== null && cur.ad.id !== item.ad.id; cur = item;
     stage.style.background = item.ad.color;
     stage.innerHTML = '<video muted autoplay playsinline preload="auto"></video>';
-    var v = vel(); v.addEventListener('ended', finished); v.src = item.video.src; v.play().catch(function () {});
+    var v = vel(); v.addEventListener('ended', finished); v.addEventListener('error', function () { card(item); });
+    v.src = item.video.src; v.play().catch(function () {});
     cap.textContent = item.ad.name + ' · ' + item.ad.cat; cap.hidden = false;
     fetch('playing?ad=' + encodeURIComponent(item.ad.id)).catch(function () {});   // lapor ke node layar: iklan ini sedang tayang
     if (changed) { stage.classList.remove('flash'); void stage.offsetWidth; stage.classList.add('flash'); }
@@ -65,12 +87,13 @@
       start(cmd.queue[(i + 1) % cmd.queue.length]); return;
     }
     if (next && cur && next.ad.id !== cur.ad.id) start(next);            // keputusan berubah: iklan baru
+    else if (!vel() && cur) start(cur);                                    // kartu pengganti selesai: tayangkan ulang
     else { var v = vel(); if (v) { v.currentTime = 0; v.play().catch(function () {}); fetch('playing?ad=' + encodeURIComponent(cur.ad.id)).catch(function () {}); } }   // tetap iklan lama, tetap dilaporkan sebagai tayangan
   }
 
   // Mode hemat energi: mal kosong -> layar benar-benar hitam, video dihentikan. (Di perangkat sungguhan: perintah daya ke layar, mis. HDMI-CEC.)
   function off() {
-    cur = null; cmd = null; stage.style.background = '#000'; stage.innerHTML = ''; cap.hidden = true; document.body.classList.add('off');
+    stopCard(); cur = null; cmd = null; stage.style.background = '#000'; stage.innerHTML = '<div id="eco">Eco mode · lorong kosong, layar dimatikan</div>'; cap.hidden = true; document.body.classList.add('off');
     fetch('playing?ad=').catch(function () {});
   }
 
