@@ -67,10 +67,12 @@
   $("#next").addEventListener("click", () => go(idx + 1));
   document.addEventListener("keydown", (e) => {
     const tag = (e.target.tagName || "").toLowerCase();
-    if (tag === "input" || tag === "textarea" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (tag === "input" || tag === "textarea" || tag === "select" || e.target.isContentEditable || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key;
-    if (k === "ArrowRight" || k === "PageDown" || (k === " " && tag !== "button")) { e.preventDefault(); go(idx + 1); }
-    else if (k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); go(idx - 1); }
+    // Spasi dan Tab maju, Shift+Spasi dan Shift+Tab mundur, juga saat fokus ada di tombol (mis. setelah mengeklik Selanjutnya).
+    const back = (k === " " || k === "Tab") && e.shiftKey;
+    if (back || k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); go(idx - 1); }
+    else if (k === "ArrowRight" || k === "PageDown" || k === " " || k === "Tab") { e.preventDefault(); go(idx + 1); }
     else if (k === "Home") go(0);
     else if (k === "End") go(N - 1);
     else if (/^[0-9]$/.test(k)) go(k === "0" ? 9 : Number(k) - 1);
