@@ -98,7 +98,15 @@ Skrip ini mengunduh ke folder `models/`: YOLOv8n (deteksi orang), FairFace ViT (
 
 ### 4. Jalankan demo
 
-Pilih satu sumber kamera:
+Cara tercepat, deck dan demo sekaligus (macOS atau Linux):
+
+```bash
+./demo-start.sh             # reel 6 adegan, mode LAN, kontrak Garuda 90 dtk/jam; membuka deck dan dashboard
+./demo-start.sh --cam-a 0   # argumen lain diteruskan ke run_demo.py, misalnya webcam
+./demo-stop.sh              # mematikan semuanya
+```
+
+Log tersimpan di `.run/demo.log`. Atau jalankan manual dan pilih satu sumber kamera:
 
 ```bash
 # a) Klip uji: diunduh otomatis sekali ke folder samples/ (daftar dan lisensinya di bawah)
