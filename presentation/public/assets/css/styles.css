@@ -89,6 +89,9 @@ h3 { font-size: 19px; margin: 0 0 6px; font-weight: 700; }
 p { margin: 0; }
 .note, .fine { font-size: 15px; line-height: 1.5; color: var(--muted); }
 .fine { font-size: 13.5px; }
+.tight li { font-size: 15.5px; line-height: 1.45; }
+.plain.tight { gap: 8px; }
+li .src { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: var(--muted); font-weight: 400; }
 .team { font-size: 14px; color: var(--muted); }
 .sub { font-size: 16px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 10px; }
 

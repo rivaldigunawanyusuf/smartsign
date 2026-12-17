@@ -207,17 +207,18 @@
             <span class="eyebrow">Eco mode · SDG 7</span>
             <h2>Berapa energi yang bisa dihemat?</h2>
             <div class="calc">
-              <label>Daya per pasang layar (W)<input type="number" id="e-watt" value="500" min="10" max="5000" step="10" inputmode="numeric"></label>
-              <label>Jam layar mati per hari<input type="number" id="e-hours" value="3" min="0" max="24" step="0.5" inputmode="decimal"></label>
+              <label>Listrik sepasang layar (watt)<input type="number" id="e-watt" value="500" min="10" max="5000" step="10" inputmode="numeric"></label>
+              <label>Jam lorong kosong per hari<input type="number" id="e-hours" value="3" min="0" max="24" step="0.5" inputmode="decimal"></label>
               <label>Jumlah pasang layar<input type="number" id="e-pairs" value="50" min="1" max="2000" step="1" inputmode="numeric"></label>
-              <label>Tarif listrik (Rp/kWh)<input type="number" id="e-tariff" value="1444.7" min="100" max="10000" step="0.1" inputmode="decimal"></label>
+              <label>Harga listrik (Rp per kWh)<input type="number" id="e-tariff" value="1444.7" min="100" max="10000" step="0.1" inputmode="decimal"></label>
             </div>
             <div class="kpis">
-              <div class="kpi"><b class="mono" id="e-day">1,5 kWh</b><span>per pasang layar per hari</span></div>
-              <div class="kpi"><b class="mono" id="e-year">27.375 kWh</b><span>semua layar per tahun</span></div>
-              <div class="kpi"><b class="mono" id="e-rp">Rp39,5 juta</b><span>per tahun</span></div>
+              <div class="kpi"><b class="mono" id="e-day">1,5 kWh</b><span>listrik dihemat sepasang layar per hari</span></div>
+              <div class="kpi"><b class="mono" id="e-year">27.375 kWh</b><span>listrik dihemat semua layar per tahun</span></div>
+              <div class="kpi"><b class="mono" id="e-rp">Rp39,5 juta</b><span>tagihan listrik dihemat per tahun</span></div>
             </div>
-            <p class="note">Angka bawaan dari asumsi proposal (standee 150 W, layar lebar 350 W) dan tarif bisnis PLN B-2 yang perlu dicek ulang. Ini <b>hitungan, bukan hasil ukur</b>. Sistem kini menerima daya hasil ukur watt meter lewat <code>--watts</code>.</p>
+            <p class="note">Cara hitung: daya layar × jam layar mati × jumlah layar × 365 hari × harga listrik. Ini <b>perkiraan, belum diukur langsung</b>. Hasil ukur watt meter bisa dimasukkan ke sistem (<code>--watts</code>).</p>
+            <p class="fine src">Dasar angka: <b>150 W</b> standee dekat batas atas layar iklan Samsung 55 inci (biasa 107 sampai 111 W, maksimal 143 sampai 165 W). <b>350 W</b> layar lebar setara layar iklan Samsung 85 inci (330 sampai 375 W). <b>Rp1.444,70/kWh</b> tarif PLN bisnis B-2, tetap sampai Desember 2026 (Kompas, Metro TV). <b>3 jam</b> dan <b>50 pasang</b> adalah contoh skenario proposal: mal buka sekitar 12 jam (10.00 sampai 22.00), dan dashboard mencatat jam mati yang sebenarnya.</p>
           </section>
 
           <!-- 10. Hasil uji -->
@@ -286,24 +287,24 @@
           <!-- 12. Keterbatasan dan pengembangan -->
           <section class="slide" data-scene="roadmap" data-speaker="Rivaldi" data-title="Tiga tahap pengembangan" data-caption="Setiap anak tangga dibangun di atas kontrak MQTT yang sama, jadi perangkat lama tidak perlu diubah." aria-label="Slide 12: Keterbatasan dan pengembangan">
             <span class="eyebrow">Catatan juri, keterbatasan, dan langkah berikutnya</span>
-            <h2>Catatan juri sudah kami jawab di kode</h2>
+            <h2>Catatan juri sudah kami tindak lanjuti</h2>
             <div class="two">
               <div>
                 <h3 class="sub">Catatan juri dan tindakan kami</h3>
-                <ul class="plain">
-                  <li><b>Iklan berbayar tetap tayang.</b> Jatah per jam (<code>--contracts</code>) disisipkan saat konteks netral, dipaksa bila tertinggal 2 tayang, tidak dipotong di tengah, dan setiap tayangan tercatat di <code>proof-of-play.csv</code>.</li>
-                  <li><b>Klip berlisensi jelas.</b> Klip demo kini dari Pexels, yang boleh dipakai komersial.</li>
-                  <li><b>Kamera fisik dan cahaya nyata.</b> Webcam laptop masuk pipeline yang sama (<code>--cam-a 0</code>); tahap berikutnya rekaman CCTV asli dengan izin.</li>
-                  <li><b>Bias usia dan gender.</b> Galat model lebih besar pada anak, lansia, dan cahaya redup. Mitigasi: ambang keyakinan 0,5, penghalusan EMA dan ambang bukti, jatuh ke iklan umum, dan audit galat per kelompok.</li>
-                  <li><b>Energi.</b> <code>--watts</code> menerima hasil ukur watt meter; angka slide 9 masih asumsi.</li>
+                <ul class="plain tight">
+                  <li><b>Iklan berbayar tetap tayang.</b> Punya jatah per jam, diselipkan saat penonton campuran, didahulukan bila tertinggal 2 kali, tidak dipotong, dan tiap tayangan dicatat sebagai bukti.<span class="src">Bukti tayang (proof of play) adalah standar industri iklan luar ruang: OAAA, MRC OOH Standards 5.3.</span></li>
+                  <li><b>Video uji berlisensi jelas.</b> Klip demo dari Pexels, boleh dipakai komersial.<span class="src">Pexels License.</span></li>
+                  <li><b>Kamera dan cahaya asli.</b> Webcam laptop sudah bisa dipakai. Berikutnya: rekaman CCTV mal asli dengan izin.<span class="src">NISTIR 7995: tebakan usia dari foto webcam lebih meleset dibanding foto berkualitas baik.</span></li>
+                  <li><b>Bias usia dan gender.</b> Lebih sering salah pada anak, lansia, dan cahaya redup. Tebakan ragu (di bawah 50%) diabaikan, hasil dirata-rata beberapa detik, saat ragu tampil iklan umum, dan galat dicek per kelompok.<span class="src">Gender Shades (MIT, 2018): galat 34,7% pada perempuan berkulit gelap, 0,8% pada laki-laki berkulit terang. NIST IR 8525 (2024).</span></li>
+                  <li><b>Energi.</b> Angka slide 9 masih perkiraan; sistem sudah menerima hasil ukur watt meter.</li>
                 </ul>
               </div>
               <div>
                 <h3 class="sub">Pengembangan</h3>
-                <ol class="road">
-                  <li><b>1 sampai 3 bulan</b> Rekaman CCTV asli dengan izin pengelola, 20 klip lebih, penilai independen, watt meter, uji di Raspberry Pi 5, dan penilaian dampak privasi (Pasal 34 UU PDP) sebelum instalasi nyata.</li>
-                  <li><b>Menengah</b> Demand response: satu pesan <code>smartsign/grid/peak</code> dari sistem gedung meredupkan semua layar saat beban puncak.</li>
-                  <li><b>Panjang</b> DOOH programatik per segmen audiens agregat; halte, bandara, rumah sakit.</li>
+                <ol class="road tight">
+                  <li><b>1 sampai 3 bulan</b> Uji di mal asli: lebih dari 20 rekaman CCTV dengan izin pengelola, dinilai pihak independen, listrik diukur dengan watt meter, dicoba di Raspberry Pi 5, dan kajian risiko privasi sebelum dipasang.<span class="src">UU PDP Pasal 34 mewajibkan penilaian dampak untuk pemrosesan data berisiko tinggi. Raspberry Pi 5 dengan Hailo-8L menjalankan YOLOv8n di atas 100 fps (Seeed Studio).</span></li>
+                  <li><b>Menengah</b> Hemat listrik saat beban puncak: gedung cukup mengirim satu pesan, dan semua layar meredup bersamaan.<span class="src">Data lapangan 7 tahun LBNL: gedung komersial memangkas beban puncak 5 sampai 15% (rata-rata 13%) dengan demand response otomatis.</span></li>
+                  <li><b>Panjang</b> Slot iklan dijual otomatis berdasarkan jenis penonton, tanpa data pribadi, di halte, bandara, dan rumah sakit.<span class="src">Pasar iklan layar digital luar ruang (DOOH) diperkirakan tumbuh dari USD 18,2 miliar (2025) ke 25,7 miliar (2030), Mordor Intelligence.</span></li>
                 </ol>
               </div>
             </div>
